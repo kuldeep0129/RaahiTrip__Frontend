@@ -1,0 +1,13 @@
+/* 1. Google Fonts ka import sabse upar hona chahiye */
+@import url('https://fonts.googleapis.com/css2?family=Asap+Sharp:ital,wght@0,100..900;1,100..900&family=Noto+Serif:ital,wght@0,100..900;1,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
+
+/* 2. Tailwind ka import iske baad */
+@import "tailwindcss";
+
+/* 3. Apne fonts ko @theme mein define karein */
+@theme {
+  --font-poppins: "Poppins", sans-serif;
+  --font-roboto: "Roboto", sans-serif;
+  --font-noto-serif: "Noto Serif", serif;
+  --font-asap-sharp: "Asap Sharp", sans-serif;
+}
