@@ -267,3 +267,40 @@
 @media (prefers-reduced-motion: reduce) {
   .raahi-register-page::before { animation: none !important; }
 }
+
+/* =========================================
+   RAAHI AUTHENTICATION ANIMATIONS
+========================================= */
+
+.raahi-auth-progress {
+  width: 35%;
+  animation: raahiProgress 1.6s ease-in-out infinite;
+}
+
+@keyframes raahiProgress {
+  0% {
+    transform: translateX(-110%);
+  }
+
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+.raahi-auth-form {
+  isolation: isolate;
+}
+
+.raahi-auth-page input {
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raahi-auth-progress {
+    animation: none;
+    width: 100%;
+  }
+}

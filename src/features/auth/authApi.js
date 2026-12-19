@@ -16,6 +16,7 @@ const baseQuery = fetchBaseQuery({
     }
 
     headers.set("Accept", "application/json");
+    headers.set("X-Requested-With", "XMLHttpRequest");
 
     return headers;
   },
@@ -23,17 +24,12 @@ const baseQuery = fetchBaseQuery({
 
 export const authApi = createApi({
   reducerPath: "authApi",
-
   baseQuery,
-
   tagTypes: ["User"],
 
   endpoints: (builder) => ({
 
-    // ==========================================
-    // EMAIL REGISTRATION - STEP 1
-    // Send OTP to email
-    // ==========================================
+    // EMAIL REGISTRATION
     startEmailRegistration: builder.mutation({
       query: (data) => ({
         url: "/Auth/register/start-email",
@@ -42,10 +38,6 @@ export const authApi = createApi({
       }),
     }),
 
-    // ==========================================
-    // EMAIL REGISTRATION - STEP 2
-    // Verify email OTP
-    // ==========================================
     verifyOtp: builder.mutation({
       query: (data) => ({
         url: "/Auth/register/verify-otp",
@@ -54,25 +46,16 @@ export const authApi = createApi({
       }),
     }),
 
-    // ==========================================
-    // REGISTRATION - STEP 3
-    // Complete Email / Google Registration
-    // ==========================================
     completeRegistration: builder.mutation({
       query: (data) => ({
         url: "/Auth/register/complete",
         method: "POST",
         body: data,
       }),
-
       invalidatesTags: ["User"],
     }),
 
-    // ==========================================
-    // GOOGLE REGISTRATION - STEP 1
-    // Verify Google token and start registration
-    // REGISTER TAB ONLY
-    // ==========================================
+    // GOOGLE REGISTRATION
     startExternalRegistration: builder.mutation({
       query: (data) => ({
         url: "/Auth/register/start-external",
@@ -81,67 +64,47 @@ export const authApi = createApi({
       }),
     }),
 
-    // ==========================================
-    // GOOGLE LOGIN
-    // LOGIN TAB ONLY
-    // ==========================================
+    // GOOGLE SIGN IN
     loginExternal: builder.mutation({
       query: (data) => ({
         url: "/Auth/login/external",
         method: "POST",
         body: data,
       }),
-
       invalidatesTags: ["User"],
     }),
 
-    // ==========================================
-    // NORMAL EMAIL/PASSWORD LOGIN
-    // ==========================================
+    // EMAIL + PASSWORD SIGN IN
     login: builder.mutation({
       query: (credentials) => ({
         url: "/Auth/login",
         method: "POST",
         body: credentials,
       }),
-
       invalidatesTags: ["User"],
     }),
 
-    // ==========================================
-    // GET LOGGED-IN USER
-    // ==========================================
+    // CURRENT USER
     getMe: builder.query({
       query: () => ({
         url: "/Auth/me",
         method: "GET",
       }),
-
       providesTags: ["User"],
-
       keepUnusedDataFor: 300,
     }),
 
   }),
 });
 
-// ==========================================
-// EXPORT GENERATED HOOKS
-// ==========================================
-
 export const {
-  // Email registration
   useStartEmailRegistrationMutation,
   useVerifyOtpMutation,
   useCompleteRegistrationMutation,
 
-  // Google authentication
   useStartExternalRegistrationMutation,
   useLoginExternalMutation,
 
-  // Normal login
   useLoginMutation,
-
-  // Current user
   useGetMeQuery,
 } = authApi;

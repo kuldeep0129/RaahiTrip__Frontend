@@ -28,10 +28,15 @@ import {
   X
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import FeaturesSection from "./FeaturesSection";
 
 
 const destinations = [
+  // MAIN HOTEL SEARCH CITIES
+{ name: "Varanasi", state: "Uttar Pradesh", type: "Spiritual" },
+{ name: "Banaras", state: "Varanasi, Uttar Pradesh", type: "Spiritual" },
+{ name: "Ayodhya", state: "Uttar Pradesh", type: "Pilgrimage" },
   // HARIDWAR
   { name: "Haridwar", state: "Uttarakhand", type: "Spiritual" },
   { name: "Har Ki Pauri", state: "Haridwar, Uttarakhand", type: "Pilgrimage" },
@@ -152,7 +157,6 @@ const travelTypes = [
   { label: "Budget Travel", icon: Wallet },
 ];
 
-
 const tripPreferences = [
   // Budget & Comfort
   "Budget Friendly",
@@ -266,6 +270,7 @@ const getLocalDate = () => {
 };
 
 const SearchBar = () => {
+  const navigate = useNavigate();
   const [destination, setDestination] = useState("");
   const [selectedDestination, setSelectedDestination] = useState(null);
   const [destinationSearch, setDestinationSearch] = useState("");
@@ -373,22 +378,18 @@ const SearchBar = () => {
 
     setSearchError("");
     setActiveDropdown("");
-    setShowResults(true);
+    setShowResults(false);
 
-    console.log("RaahiTrip Search:", {
-      destination,
-      checkIn,
-      checkOut,
-      flexibleDates,
-      duration,
-      adults,
-      children,
-      childAges,
-      rooms,
-      travelType,
-      budget,
-      preferences,
+    const searchParams = new URLSearchParams({
+      destination: selectedDestination.name,
+      checkIn: checkIn || "",
+      checkOut: checkOut || "",
+      adults: String(adults),
+      children: String(children),
+      rooms: String(rooms),
     });
+
+    navigate(`/hotels?${searchParams.toString()}`);
   };
 
   const resetFilters = () => {
@@ -652,8 +653,8 @@ const SearchBar = () => {
                   />
                   My dates are flexible (±3 days)
                 </label>
-
-                <div className="mt-4">
+{/* 
+                <div className="mt-4" >
                   <p className="mb-2 text-[10px] font-bold text-gray-500">TRIP DURATION</p>
                   <div className="flex flex-wrap gap-2">
                     {["1-2 Days", "3-5 Days", "6-7 Days", "8+ Days"].map((item) => (
@@ -671,7 +672,7 @@ const SearchBar = () => {
                       </button>
                     ))}
                   </div>
-                </div>
+                </div> */}
 
                 <button
                   type="button"
