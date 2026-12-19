@@ -1,19 +1,28 @@
+import { GoogleLogin } from "@react-oauth/google";
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { Link, useNavigate } from "react-router-dom";
+
 import {
-  Mail,
-  KeyRound,
   ArrowRight,
-  Plane,
-  Car,
-  Bike,
-  Lock,
+  CheckCircle2,
+  Compass,
+  KeyRound,
+  LockKeyhole,
+  Mail,
+  Sparkles,
+  UserRound,
 } from "lucide-react";
+
 import {
-  useStartEmailRegistrationMutation,
-  useVerifyOtpMutation,
   useCompleteRegistrationMutation,
+  useStartEmailRegistrationMutation,
+  useStartExternalRegistrationMutation,
+  useVerifyOtpMutation,
 } from "../features/auth/authApi";
+
+import { setCredentials } from "../features/auth/authSlice";
+import "./style/auth-animations.css";
 
 const Register = () => {
   const [step, setStep] = useState(1);
@@ -29,22 +38,176 @@ const Register = () => {
   const [successMsg, setSuccessMsg] = useState("");
   const [regToken, setRegToken] = useState("");
 
+  const [socialRegistration, setSocialRegistration] = useState(false);
+
+  const [socialForm, setSocialForm] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    acceptTerms: false,
+  });
+
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   const [startEmail, { isLoading: isSendingOtp }] =
     useStartEmailRegistrationMutation();
-  const [verifyOtp, { isLoading: isVerifying }] = useVerifyOtpMutation();
+
+  const [verifyOtp, { isLoading: isVerifying }] =
+    useVerifyOtpMutation();
+
   const [completeRegistration, { isLoading: isCompleting }] =
     useCompleteRegistrationMutation();
 
+  const [
+    startExternalRegistration,
+    { isLoading: isGoogleRegistering },
+  ] = useStartExternalRegistrationMutation();
+
+  // COMMON INPUT HANDLERS
+
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+
     setErrorMsg("");
   };
 
-  // 🔥 STEP 1: SEND OTP
+  const handleSocialChange = (e) => {
+    const { name, value, checked, type } = e.target;
+
+    setSocialForm((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+
+    setErrorMsg("");
+  };
+
+  // GOOGLE REGISTRATION - STEP 1
+
+  const handleGoogleRegister = async (credentialResponse) => {
+    setErrorMsg("");
+    setSuccessMsg("");
+
+    try {
+      if (!credentialResponse?.credential) {
+        throw new Error("Google authentication token not received.");
+      }
+
+      const result = await startExternalRegistration({
+        provider: 1,
+        token: credentialResponse.credential,
+      }).unwrap();
+
+      if (!result?.registrationToken) {
+        throw new Error(
+          "Registration token was not received from server."
+        );
+      }
+
+      setRegToken(result.registrationToken);
+
+      setSocialForm({
+        firstName: result.firstName || "",
+        lastName: result.lastName || "",
+        email: result.email || "",
+        acceptTerms: false,
+      });
+
+      setSocialRegistration(true);
+
+      setSuccessMsg(
+        "Google verified successfully! Please complete your profile."
+      );
+    } catch (error) {
+      console.error("Google Registration Error:", error);
+
+      const message =
+        error?.data?.detail ||
+        error?.data?.message ||
+        error?.data?.title ||
+        error?.message ||
+        "Google registration failed.";
+
+      if (error?.status === 409) {
+        setErrorMsg(
+          "This Google account is already registered. Please login instead."
+        );
+      } else {
+        setErrorMsg(message);
+      }
+    }
+  };
+
+  // GOOGLE REGISTRATION - STEP 2
+
+  const handleCompleteGoogleRegistration = async (e) => {
+    e.preventDefault();
+
+    setErrorMsg("");
+    setSuccessMsg("");
+
+    if (!socialForm.firstName.trim()) {
+      return setErrorMsg("Please enter your first name.");
+    }
+
+    if (!socialForm.lastName.trim()) {
+      return setErrorMsg("Please enter your last name.");
+    }
+
+    if (!socialForm.acceptTerms) {
+      return setErrorMsg(
+        "Please accept the Terms and Privacy Policy."
+      );
+    }
+
+    try {
+      const payload = {
+        registrationToken: regToken,
+        firstName: socialForm.firstName.trim(),
+        lastName: socialForm.lastName.trim(),
+        acceptTerms: true,
+      };
+
+      const result = await completeRegistration(payload).unwrap();
+
+      if (!result?.accessToken || !result?.user) {
+        throw new Error(
+          "Registration succeeded but authentication response is incomplete."
+        );
+      }
+
+      dispatch(
+        setCredentials({
+          user: result.user,
+          token: result.accessToken,
+        })
+      );
+
+      setSuccessMsg("Google account created successfully!");
+
+      navigate("/", { replace: true });
+    } catch (error) {
+      console.error("Google Complete Registration Error:", error);
+
+      setErrorMsg(
+        error?.data?.detail ||
+          error?.data?.message ||
+          error?.data?.title ||
+          error?.message ||
+          "Google registration could not be completed."
+      );
+    }
+  };
+
+  // EMAIL REGISTRATION - STEP 1
+
   const handleSendOtp = async (e) => {
     e.preventDefault();
+
     setErrorMsg("");
     setSuccessMsg("");
 
@@ -53,26 +216,41 @@ const Register = () => {
     }
 
     try {
-      await startEmail({ email: formData.email }).unwrap();
+      await startEmail({
+        email: formData.email,
+      }).unwrap();
+
       setStep(2);
-      setSuccessMsg("OTP sent to your email! Please check your inbox.");
+
+      setSuccessMsg(
+        "OTP sent to your email! Please check your inbox."
+      );
     } catch (err) {
       setErrorMsg(
-        err?.data?.detail || err?.data?.title || "Failed to send OTP.",
+        err?.data?.detail ||
+          err?.data?.title ||
+          "Failed to send OTP."
       );
     }
   };
 
-  // 🔥 STEP 2: VERIFY OTP
+  // EMAIL REGISTRATION - STEP 2
+
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
+
     setErrorMsg("");
     setSuccessMsg("");
 
-    if (otp.length < 4) return setErrorMsg("Please enter a valid OTP.");
+    if (otp.length < 4) {
+      return setErrorMsg("Please enter a valid OTP.");
+    }
 
     try {
-      const res = await verifyOtp({ email: formData.email, otp }).unwrap();
+      const res = await verifyOtp({
+        email: formData.email,
+        otp,
+      }).unwrap();
 
       if (res.registrationToken) {
         setRegToken(res.registrationToken);
@@ -80,62 +258,75 @@ const Register = () => {
       }
 
       setStep(3);
-      setSuccessMsg("Email verified! Please set your password.");
+
+      setSuccessMsg(
+        "Email verified! Please set your password."
+      );
     } catch (err) {
       setErrorMsg(
-        err?.data?.detail || err?.data?.title || "Invalid OTP. Please check.",
+        err?.data?.detail ||
+          err?.data?.title ||
+          "Invalid OTP. Please check."
       );
     }
   };
 
-  // 🔥 STEP 3: COMPLETE REGISTRATION
+  // EMAIL REGISTRATION - STEP 3
+
   const handleComplete = async (e) => {
     e.preventDefault();
+
     setErrorMsg("");
     setSuccessMsg("");
 
-    if (formData.password.length < 8)
-      return setErrorMsg("Password must be at least 8 characters.");
-    if (formData.password !== formData.confirmPassword)
+    if (formData.password.length < 8) {
+      return setErrorMsg(
+        "Password must be at least 8 characters."
+      );
+    }
+
+    if (formData.password !== formData.confirmPassword) {
       return setErrorMsg("Passwords do not match.");
+    }
 
-    // 🔥 Email se First Name aur Last Name nikalo (Safe & Valid)
-    let emailPrefix = formData.email.split("@")[0]; // e.g., "john123.doe"
+    let emailPrefix = formData.email.split("@")[0];
 
-    // Sirf valid characters rakho (letters, spaces, dots, hyphens).
-    // Numbers aur baki special chars hata do.
     emailPrefix = emailPrefix.replace(/[^a-zA-Z.\- ]/g, "");
 
-    // Agar saaf karne ke baad kuch bacha hi nahi (jaise email "12345@x.com" tha)
     if (!emailPrefix || emailPrefix.trim() === "") {
       emailPrefix = "user.account";
     }
 
-    // Dot, underscore, ya hyphen se split karo
     const nameParts = emailPrefix.split(/[._-]/).filter(Boolean);
 
     let autoFirstName = nameParts[0] || "User";
-    let autoLastName =
-      nameParts.length > 1 ? nameParts.slice(1).join(" ") : "Account";
 
-    // Capitalize karo
+    let autoLastName =
+      nameParts.length > 1
+        ? nameParts.slice(1).join(" ")
+        : "Account";
+
     autoFirstName =
       autoFirstName.charAt(0).toUpperCase() +
       autoFirstName.slice(1).toLowerCase();
+
     autoLastName =
       autoLastName.charAt(0).toUpperCase() +
       autoLastName.slice(1).toLowerCase();
 
-    // Limit to 50 chars (backend allows 100, par safe rehne ke liye 50 kar do)
     autoFirstName = autoFirstName.substring(0, 50);
     autoLastName = autoLastName.substring(0, 50);
 
     const payload = {
-      registrationToken: regToken || localStorage.getItem("regToken"),
+      registrationToken:
+        regToken || localStorage.getItem("regToken"),
+
       firstName: autoFirstName,
       lastName: autoLastName,
+
       password: formData.password,
       confirmPassword: formData.confirmPassword,
+
       acceptTerms: true,
       phoneNumber: null,
       dateOfBirth: null,
@@ -144,360 +335,598 @@ const Register = () => {
 
     try {
       await completeRegistration(payload).unwrap();
+
+      localStorage.removeItem("regToken");
+
       alert("Account created successfully! Please login.");
+
       navigate("/login");
     } catch (err) {
       console.error("Complete Registration Error:", err);
+
       setErrorMsg(
         err?.data?.detail ||
           err?.data?.title ||
-          "Registration failed. Please check your details.",
+          "Registration failed. Please check your details."
       );
     }
   };
 
   return (
-    <div className="flex min-h-screen w-full font-[Poppins] bg-white">
-      {/* ================= CINEMATIC ANIMATIONS CSS ================= */}
-      <style>{`
-        @keyframes flyPlane { 0% { transform: translateX(-80px) translateY(20px) rotate(15deg) scale(0.8); opacity: 0; } 15% { opacity: 1; transform: translateX(20px) translateY(0px) rotate(5deg) scale(1); } 45% { transform: translateX(100px) translateY(-30px) rotate(-10deg) scale(1.1); opacity: 1; } 80% { transform: translateX(250px) translateY(-80px) rotate(-30deg) scale(1); opacity: 1; } 100% { transform: translateX(350px) translateY(-130px) rotate(-45deg) scale(0.8); opacity: 0; } }
-        @keyframes flyCar { 0% { transform: translateX(-80px) translateY(20px) rotate(10deg) scale(0.8); opacity: 0; } 15% { opacity: 1; transform: translateX(20px) translateY(0px) rotate(0deg) scale(1); } 45% { transform: translateX(100px) translateY(-30px) rotate(-15deg) scale(1.1); opacity: 1; } 80% { transform: translateX(250px) translateY(-80px) rotate(-25deg) scale(1); opacity: 1; } 100% { transform: translateX(350px) translateY(-130px) rotate(-35deg) scale(0.8); opacity: 0; } }
-        @keyframes flyBike { 0% { transform: translateX(-80px) translateY(20px) rotate(15deg) scale(0.8); opacity: 0; } 15% { opacity: 1; transform: translateX(20px) translateY(0px) rotate(5deg) scale(1); } 45% { transform: translateX(100px) translateY(-30px) rotate(-15deg) scale(1.1); opacity: 1; } 80% { transform: translateX(250px) translateY(-80px) rotate(-30deg) scale(1); opacity: 1; } 100% { transform: translateX(350px) translateY(-130px) rotate(-45deg) scale(0.8); opacity: 0; } }
-        @keyframes logoZoom { 0%, 10% { transform: scale(1); } 15% { transform: scale(1.12); } 20%, 35% { transform: scale(1); } 40% { transform: scale(1.12); } 45%, 75% { transform: scale(1); } 80% { transform: scale(1.12); } 85%, 100% { transform: scale(1); } }
-        @keyframes smokePuff { 0% { transform: scale(0.5) translate(0, 0); opacity: 0; } 15% { opacity: 0.6; } 100% { transform: scale(2.5) translate(40px, -40px); opacity: 0; } }
-        .animate-plane { animation: flyPlane 12s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-        .animate-car { animation: flyCar 12s cubic-bezier(0.4, 0, 0.2, 1) 4s infinite; }
-        .animate-bike { animation: flyBike 12s cubic-bezier(0.4, 0, 0.2, 1) 8s infinite; }
-        .animate-logo { animation: logoZoom 12s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-        .animate-smoke-1 { animation: smokePuff 3s ease-out 0.5s infinite; }
-        .animate-smoke-2 { animation: smokePuff 3.5s ease-out 4.5s infinite; }
-        .animate-smoke-3 { animation: smokePuff 4s ease-out 8.5s infinite; }
-      `}</style>
+    <main className="raahi-register-page raahi-auth-page relative flex h-[100dvh] min-h-[100dvh] items-center justify-center overflow-hidden px-3 py-3 font-[Poppins] sm:px-5 sm:py-4 lg:px-8 lg:py-5">
+      <div className="raahi-register-card raahi-auth-shell relative z-10 w-full max-w-[560px] overflow-y-auto rounded-[28px] border border-white/70 bg-white/95 shadow-[0_28px_90px_-35px_rgba(10,30,25,0.55)] backdrop-blur-xl sm:rounded-[30px]">
 
-      {/* ================= LEFT SIDE ================= */}
-      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden lg:flex">
-        <img
-          src="/login.gif"
-          alt="Travel Background"
-          className="absolute inset-0 h-full w-full object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-black/20"></div>
+        {/* REGISTRATION CARD */}
+        <section className="raahi-auth-form flex items-center justify-center px-5 py-6 sm:px-9 sm:py-7 lg:px-10 lg:py-7">
+          <div className="w-full max-w-[490px]">
 
-        <div className="relative z-10 p-10">
-          <Link to="/" className="group relative flex shrink-0 items-center">
-            <div className="absolute top-1/2 left-1/2 z-0 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40 blur-xl animate-smoke-1 pointer-events-none"></div>
-            <div className="absolute top-1/3 left-1/3 z-0 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-300/40 blur-lg animate-smoke-2 pointer-events-none"></div>
-            <div className="absolute bottom-1/3 right-1/3 z-0 h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-200/40 blur-xl animate-smoke-3 pointer-events-none"></div>
+            <header className="mb-8 flex items-center justify-between gap-4">
+              <Link to="/" className="inline-flex items-center gap-2.5">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#143d35] text-[#f4b46d] shadow-lg shadow-emerald-950/10">
+                  <Compass size={23} strokeWidth={1.8} />
+                </span>
 
-            <div className="absolute inset-0 z-20 pointer-events-none flex items-center">
-              <div className="animate-plane relative text-[#ff922d] drop-shadow-[0_0_8px_rgba(255,146,45,0.8)]">
-                <Plane size={32} strokeWidth={2} fill="currentColor" />
+                <span className="text-[19px] font-extrabold tracking-[-0.06em] text-[#173d35]">
+                  raahi<span className="text-[#d77c43]">trip</span>
+                </span>
+              </Link>
+
+              <p className="text-xs text-[#87948c] sm:text-sm">
+                Already a member?{" "}
+                <Link
+                  to="/login"
+                  className="font-bold text-[#bd7042] hover:underline"
+                >
+                  Sign in
+                </Link>
+              </p>
+            </header>
+
+            <div className="mb-6">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#f5f1e9] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#b66b3c]">
+                <Sparkles size={13} />
+                Your next chapter starts here
               </div>
+
+              <h1 className="text-[32px] font-semibold leading-[1.12] tracking-[-0.055em] text-[#183b34] sm:text-[39px]">
+                {socialRegistration
+                  ? "A few more details"
+                  : step === 1
+                  ? "Create your account"
+                  : step === 2
+                  ? "Check your inbox"
+                  : "Make it yours"}
+                <span className="text-[#d77c43]">.</span>
+              </h1>
+
+              <p className="mt-3 max-w-sm text-sm leading-6 text-[#7b8982]">
+                {socialRegistration
+                  ? "Your Google account is verified. Complete your profile to get going."
+                  : step === 1
+                  ? "Join RaahiTrip and make every stay part of a great story."
+                  : step === 2
+                  ? "Enter the secure code we sent to your email address."
+                  : "Set a password to keep your account safe."}
+              </p>
             </div>
-            <div className="absolute inset-0 z-20 pointer-events-none flex items-center">
-              <div className="animate-car relative text-blue-500 drop-shadow-[0_0_8px_rgba(59,130,246,0.8)]">
-                <Car size={32} strokeWidth={2} fill="currentColor" />
+
+            {/* PROGRESS INDICATOR */}
+            {!socialRegistration && (
+              <div className="mb-6 flex items-center gap-3">
+                {[
+                  { n: 1, label: "Email" },
+                  { n: 2, label: "Verify" },
+                  { n: 3, label: "Password" },
+                ].map((item) => (
+                  <div
+                    key={item.n}
+                    className="flex flex-1 items-center gap-2"
+                  >
+                    <div
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                        step >= item.n
+                          ? "bg-[#173d35] text-white"
+                          : "bg-[#edf1ec] text-[#9aa69e]"
+                      }`}
+                    >
+                      {step > item.n ? (
+                        <CheckCircle2 size={15} />
+                      ) : (
+                        item.n
+                      )}
+                    </div>
+
+                    <span
+                      className={`hidden text-[10px] font-bold uppercase tracking-[0.1em] sm:block ${
+                        step >= item.n
+                          ? "text-[#365b50]"
+                          : "text-[#a3ada6]"
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+
+                    <span
+                      className={`h-px flex-1 ${
+                        item.n < 3
+                          ? step > item.n
+                            ? "bg-[#7a9c89]"
+                            : "bg-[#e8ede8]"
+                          : "hidden"
+                      }`}
+                    />
+                  </div>
+                ))}
               </div>
-            </div>
-            <div className="absolute inset-0 z-20 pointer-events-none flex items-center">
-              <div className="animate-bike relative text-green-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.8)]">
-                <Bike size={32} strokeWidth={2.5} />
+            )}
+
+            {/* ERROR MESSAGE */}
+            {errorMsg && (
+              <div
+                role="alert"
+                className="mb-4 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm leading-5 text-red-600"
+              >
+                {errorMsg}
               </div>
-            </div>
+            )}
 
-            <img
-              src="/logo.png"
-              alt="RaahiTrip"
-              className="animate-logo relative z-10 h-40 w-auto object-contain drop-shadow-2xl"
-            />
-          </Link>
-        </div>
-      </div>
+            {/* SUCCESS MESSAGE */}
+            {successMsg && (
+              <div
+                role="status"
+                className="mb-4 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm leading-5 text-emerald-700"
+              >
+                {successMsg}
+              </div>
+            )}
 
-      {/* ================= RIGHT SIDE: REGISTER FORM ================= */}
-      <div className="flex w-full items-center justify-center px-6 py-12 lg:w-1/2 bg-[#faf9f6]">
-        <div className="w-full max-w-md">
-          <div className="mb-8 text-right text-xs font-semibold text-gray-500">
-            Already have an account?{" "}
-            <Link to="/login" className="text-[#ff5f18] hover:underline">
-              Login
-            </Link>
-          </div>
+            {/* GOOGLE REGISTRATION FORM */}
+            {socialRegistration && (
+              <form
+                onSubmit={handleCompleteGoogleRegistration}
+                className="space-y-4"
+              >
+                <div>
+                  <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#49645b]">
+                    Google account
+                  </label>
 
-          <div className="mb-8 flex rounded-full bg-gray-200/50 p-1">
-            <Link
-              to="/login"
-              className="flex-1 rounded-full py-2.5 text-center text-sm font-bold text-gray-500 hover:text-[#073b82] transition"
-            >
-              Login
-            </Link>
-            <button className="flex-1 rounded-full bg-[#ff7a3d] py-2.5 text-sm font-bold text-white shadow-md">
-              Create Account
-            </button>
-          </div>
+                  <div className="relative">
+                    <Mail
+                      size={17}
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-[#91a098]"
+                    />
 
-          <div className="mb-6">
-            <h1 className="text-3xl font-extrabold text-[#073b82]">
-              {step === 1 && "Create an Account"}
-              {step === 2 && "Verify Email"}
-              {step === 3 && "Set Password"}
-            </h1>
-            <p className="mt-1 text-sm text-gray-500">
-              {step === 1 && "Join us to explore amazing destinations."}
-              {step === 2 && "Enter the OTP sent to your email."}
-              {step === 3 && "Almost there! Set your password to finish."}
+                    <input
+                      type="email"
+                      value={socialForm.email}
+                      disabled
+                      className="h-[52px] w-full rounded-2xl border border-[#e5eae5] bg-[#f1f4f0] pl-11 pr-4 text-sm text-[#7f8d84]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#49645b]">
+                      First name
+                    </label>
+
+                    <div className="relative">
+                      <UserRound
+                        size={17}
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-[#91a098]"
+                      />
+
+                      <input
+                        type="text"
+                        name="firstName"
+                        value={socialForm.firstName}
+                        onChange={handleSocialChange}
+                        placeholder="First name"
+                        required
+                        maxLength={100}
+                        className="h-[52px] w-full rounded-2xl border border-[#e5eae5] bg-[#f9faf7] pl-11 pr-3 text-sm outline-none transition focus:border-[#d99a6b] focus:bg-white focus:ring-4 focus:ring-[#d77c43]/10"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#49645b]">
+                      Last name
+                    </label>
+
+                    <div className="relative">
+                      <UserRound
+                        size={17}
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-[#91a098]"
+                      />
+
+                      <input
+                        type="text"
+                        name="lastName"
+                        value={socialForm.lastName}
+                        onChange={handleSocialChange}
+                        placeholder="Last name"
+                        required
+                        maxLength={100}
+                        className="h-[52px] w-full rounded-2xl border border-[#e5eae5] bg-[#f9faf7] pl-11 pr-3 text-sm outline-none transition focus:border-[#d99a6b] focus:bg-white focus:ring-4 focus:ring-[#d77c43]/10"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-5 text-[#77867d]">
+                  <input
+                    type="checkbox"
+                    name="acceptTerms"
+                    checked={socialForm.acceptTerms}
+                    onChange={handleSocialChange}
+                    className="mt-1 h-4 w-4 shrink-0 rounded accent-[#173d35]"
+                  />
+
+                  <span>
+                    I agree to the{" "}
+                    <a
+                      href="#"
+                      className="font-semibold text-[#bd7042] hover:underline"
+                    >
+                      Terms
+                    </a>{" "}
+                    and{" "}
+                    <a
+                      href="#"
+                      className="font-semibold text-[#bd7042] hover:underline"
+                    >
+                      Privacy Policy
+                    </a>
+                    .
+                  </span>
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={isCompleting}
+                  className="group flex h-[54px] w-full items-center justify-center gap-3 rounded-2xl bg-[#173d35] px-5 text-sm font-bold text-white shadow-[0_12px_25px_-12px_rgba(23,61,53,0.7)] transition hover:-translate-y-0.5 hover:bg-[#204f44] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isCompleting
+                    ? "Creating account..."
+                    : "Complete registration"}
+
+                  <ArrowRight
+                    size={18}
+                    className="transition-transform group-hover:translate-x-1"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSocialRegistration(false);
+                    setRegToken("");
+                    setErrorMsg("");
+                    setSuccessMsg("");
+                  }}
+                  className="w-full py-2 text-xs font-semibold text-[#87948c] transition hover:text-[#bd7042]"
+                >
+                  ← Back to sign up options
+                </button>
+              </form>
+            )}
+
+            {!socialRegistration && (
+              <>
+                {/* STEP 1: EMAIL */}
+                {step === 1 && (
+                  <form
+                    onSubmit={handleSendOtp}
+                    className="space-y-5"
+                  >
+                    <div>
+                      <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#49645b]">
+                        Email address
+                      </label>
+
+                      <div className="group relative">
+                        <Mail
+                          size={18}
+                          className="absolute left-4 top-1/2 -translate-y-1/2 text-[#91a098] transition group-focus-within:text-[#d77c43]"
+                        />
+
+                        <input
+                          type="email"
+                          name="email"
+                          value={formData.email}
+                          onChange={handleChange}
+                          placeholder="name@example.com"
+                          required
+                          className="h-[54px] w-full rounded-2xl border border-[#e5eae5] bg-[#f9faf7] pl-12 pr-4 text-sm text-[#183b34] outline-none transition placeholder:text-[#aab4ae] focus:border-[#d99a6b] focus:bg-white focus:ring-4 focus:ring-[#d77c43]/10"
+                        />
+                      </div>
+
+                      <p className="mt-2 text-[11px] text-[#9aa59e]">
+                        We’ll send a one-time verification code to this
+                        address.
+                      </p>
+                    </div>
+
+                    <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-[#77867d]">
+                      <input
+                        type="checkbox"
+                        defaultChecked
+                        required
+                        className="mt-1 h-4 w-4 shrink-0 rounded accent-[#173d35]"
+                      />
+
+                      <span>
+                        I agree to the{" "}
+                        <a
+                          href="#"
+                          className="font-semibold text-[#bd7042] hover:underline"
+                        >
+                          Terms
+                        </a>{" "}
+                        and{" "}
+                        <a
+                          href="#"
+                          className="font-semibold text-[#bd7042] hover:underline"
+                        >
+                          Privacy Policy
+                        </a>
+                        .
+                      </span>
+                    </label>
+
+                    <button
+                      type="submit"
+                      disabled={isSendingOtp}
+                      className="group flex h-[54px] w-full items-center justify-center gap-3 rounded-2xl bg-[#173d35] px-5 text-sm font-bold text-white shadow-[0_12px_25px_-12px_rgba(23,61,53,0.7)] transition hover:-translate-y-0.5 hover:bg-[#204f44] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isSendingOtp
+                        ? "Sending verification code..."
+                        : "Continue with email"}
+
+                      <ArrowRight
+                        size={18}
+                        className="transition-transform group-hover:translate-x-1"
+                      />
+                    </button>
+                  </form>
+                )}
+
+                {/* STEP 2: VERIFY OTP */}
+                {step === 2 && (
+                  <form
+                    onSubmit={handleVerifyOtp}
+                    className="space-y-5"
+                  >
+                    <div>
+                      <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#49645b]">
+                        Sent to
+                      </label>
+
+                      <div className="relative">
+                        <Mail
+                          size={17}
+                          className="absolute left-4 top-1/2 -translate-y-1/2 text-[#91a098]"
+                        />
+
+                        <input
+                          type="email"
+                          value={formData.email}
+                          disabled
+                          className="h-[52px] w-full rounded-2xl border border-[#e5eae5] bg-[#f1f4f0] pl-11 pr-4 text-sm text-[#7f8d84]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#49645b]">
+                        Verification code
+                      </label>
+
+                      <div className="relative">
+                        <KeyRound
+                          size={18}
+                          className="absolute left-4 top-1/2 -translate-y-1/2 text-[#91a098]"
+                        />
+
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={otp}
+                          onChange={(e) =>
+                            setOtp(
+                              e.target.value.replace(/\D/g, "").slice(0, 6)
+                            )
+                          }
+                          placeholder="Enter 6-digit code"
+                          maxLength={6}
+                          required
+                          autoFocus
+                          className="h-[54px] w-full rounded-2xl border border-[#e5eae5] bg-[#f9faf7] pl-12 pr-4 text-sm tracking-[0.2em] text-[#183b34] outline-none transition placeholder:tracking-normal placeholder:text-[#aab4ae] focus:border-[#d99a6b] focus:bg-white focus:ring-4 focus:ring-[#d77c43]/10"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isVerifying}
+                      className="group flex h-[54px] w-full items-center justify-center gap-3 rounded-2xl bg-[#173d35] px-5 text-sm font-bold text-white shadow-[0_12px_25px_-12px_rgba(23,61,53,0.7)] transition hover:-translate-y-0.5 hover:bg-[#204f44] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isVerifying ? "Verifying..." : "Verify email"}
+
+                      <ArrowRight
+                        size={18}
+                        className="transition-transform group-hover:translate-x-1"
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStep(1);
+                        setOtp("");
+                        setSuccessMsg("");
+                        setErrorMsg("");
+                      }}
+                      className="w-full py-2 text-xs font-semibold text-[#87948c] transition hover:text-[#bd7042]"
+                    >
+                      ← Change email / resend code
+                    </button>
+                  </form>
+                )}
+
+                {/* STEP 3: PASSWORD */}
+                {step === 3 && (
+                  <form
+                    onSubmit={handleComplete}
+                    className="space-y-5"
+                  >
+                    <div>
+                      <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#49645b]">
+                        Create password
+                      </label>
+
+                      <div className="group relative">
+                        <LockKeyhole
+                          size={18}
+                          className="absolute left-4 top-1/2 -translate-y-1/2 text-[#91a098] transition group-focus-within:text-[#d77c43]"
+                        />
+
+                        <input
+                          type="password"
+                          name="password"
+                          value={formData.password}
+                          onChange={handleChange}
+                          placeholder="At least 8 characters"
+                          required
+                          minLength={8}
+                          className="h-[54px] w-full rounded-2xl border border-[#e5eae5] bg-[#f9faf7] pl-12 pr-4 text-sm text-[#183b34] outline-none transition placeholder:text-[#aab4ae] focus:border-[#d99a6b] focus:bg-white focus:ring-4 focus:ring-[#d77c43]/10"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#49645b]">
+                        Confirm password
+                      </label>
+
+                      <div className="group relative">
+                        <LockKeyhole
+                          size={18}
+                          className="absolute left-4 top-1/2 -translate-y-1/2 text-[#91a098] transition group-focus-within:text-[#d77c43]"
+                        />
+
+                        <input
+                          type="password"
+                          name="confirmPassword"
+                          value={formData.confirmPassword}
+                          onChange={handleChange}
+                          placeholder="Re-enter your password"
+                          required
+                          minLength={8}
+                          className="h-[54px] w-full rounded-2xl border border-[#e5eae5] bg-[#f9faf7] pl-12 pr-4 text-sm text-[#183b34] outline-none transition placeholder:text-[#aab4ae] focus:border-[#d99a6b] focus:bg-white focus:ring-4 focus:ring-[#d77c43]/10"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isCompleting}
+                      className="group flex h-[54px] w-full items-center justify-center gap-3 rounded-2xl bg-[#173d35] px-5 text-sm font-bold text-white shadow-[0_12px_25px_-12px_rgba(23,61,53,0.7)] transition hover:-translate-y-0.5 hover:bg-[#204f44] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isCompleting
+                        ? "Creating account..."
+                        : "Complete registration"}
+
+                      <ArrowRight
+                        size={18}
+                        className="transition-transform group-hover:translate-x-1"
+                      />
+                    </button>
+                  </form>
+                )}
+
+                {/* SOCIAL REGISTRATION */}
+                {step === 1 && (
+                  <>
+                    <div className="my-6 flex items-center gap-3">
+                      <span className="h-px flex-1 bg-[#edf0ec]" />
+
+                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a1aaa4]">
+                        Or sign up with
+                      </span>
+
+                      <span className="h-px flex-1 bg-[#edf0ec]" />
+                    </div>
+
+                    <div className="flex flex-col gap-3">
+                      <div className="flex min-h-[48px] items-center justify-center overflow-hidden rounded-2xl border border-[#e5eae5] bg-white px-2 transition hover:border-[#cbd6ce] [&>div]:w-full [&_iframe]:max-w-full">
+                        <GoogleLogin
+                          onSuccess={handleGoogleRegister}
+                          onError={() =>
+                            setErrorMsg(
+                              "Google authentication failed. Please try again."
+                            )
+                          }
+                          theme="outline"
+                          size="large"
+                          text="signup_with"
+                          shape="rectangular"
+                          width="100%"
+                          useOneTap={false}
+                          logo_alignment="left"
+                        />
+                      </div>
+
+                      {isGoogleRegistering && (
+                        <p className="text-center text-xs text-[#87968d]">
+                          Verifying your Google account...
+                        </p>
+                      )}
+
+                      <button
+                        type="button"
+                        className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[#e5eae5] bg-white px-4 text-sm font-semibold text-[#52685e] transition hover:border-[#cbd6ce] hover:bg-[#fafbf8]"
+                      >
+                        <svg
+                          className="h-5 w-5"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"
+                            fill="#1877F2"
+                          />
+                        </svg>
+                        Facebook
+                      </button>
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+
+            <p className="mt-8 text-center text-xs text-[#89968f]">
+              Already have an account?{" "}
+              <Link
+                to="/login"
+                className="font-bold text-[#bd7042] hover:underline"
+              >
+                Sign in
+              </Link>
+            </p>
+
+            <p className="mt-5 text-center text-[10px] leading-5 text-[#aab3ad]">
+              Your information stays protected with RaahiTrip.
             </p>
           </div>
+        </section>
 
-          {errorMsg && (
-            <div className="mb-4 rounded-lg bg-red-100 border border-red-400 text-red-700 px-4 py-3 text-sm">
-              {errorMsg}
-            </div>
-          )}
-          {successMsg && (
-            <div className="mb-4 rounded-lg bg-green-100 border border-green-400 text-green-700 px-4 py-3 text-sm">
-              {successMsg}
-            </div>
-          )}
 
-          {/* ============ STEP 1: EMAIL ============ */}
-          {step === 1 && (
-            <form onSubmit={handleSendOtp} className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-sm font-bold text-[#073b82]">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-                    <Mail size={18} className="text-gray-400" />
-                  </div>
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="e.g. travel@raahitrip.com"
-                    required
-                    className="w-full rounded-lg border border-gray-300 bg-white py-3 pl-11 pr-4 text-sm text-[#073b82] outline-none transition-all focus:border-[#ff5f18] focus:ring-1 focus:ring-[#ff5f18]"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-start pt-1">
-                <input
-                  type="checkbox"
-                  defaultChecked
-                  className="mt-1 h-4 w-4 rounded border-gray-300 text-[#ff5f18] focus:ring-[#ff5f18]"
-                  required
-                />
-                <label className="ml-2 block text-xs font-medium text-gray-600">
-                  I agree to the{" "}
-                  <a href="#" className="text-[#ff5f18] hover:underline">
-                    Terms
-                  </a>{" "}
-                  and{" "}
-                  <a href="#" className="text-[#ff5f18] hover:underline">
-                    Privacy Policy
-                  </a>
-                  .
-                </label>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSendingOtp}
-                className="group flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#ff8a00] to-[#ff5e00] px-4 py-3.5 text-sm font-bold text-white shadow-[0_5px_15px_-5px_rgba(255,95,24,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_-5px_rgba(255,95,24,0.7)] active:scale-95 disabled:opacity-70"
-              >
-                {isSendingOtp ? "Sending OTP..." : "Send OTP"}
-                <ArrowRight
-                  size={18}
-                  className="transition-transform duration-300 group-hover:translate-x-1"
-                />
-              </button>
-            </form>
-          )}
-
-          {/* ============ STEP 2: OTP ============ */}
-          {step === 2 && (
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-sm font-bold text-[#073b82]">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-                    <Mail size={18} className="text-gray-400" />
-                  </div>
-                  <input
-                    type="email"
-                    value={formData.email}
-                    disabled
-                    className="w-full rounded-lg border border-gray-300 bg-gray-100 py-3 pl-11 pr-4 text-sm text-[#073b82] outline-none opacity-70"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-bold text-[#073b82]">
-                  Enter OTP
-                </label>
-                <div className="relative">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-                    <KeyRound size={18} className="text-gray-400" />
-                  </div>
-                  <input
-                    type="text"
-                    value={otp}
-                    onChange={(e) =>
-                      setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
-                    }
-                    placeholder="••••••"
-                    maxLength="6"
-                    required
-                    autoFocus
-                    className="w-full rounded-lg border border-gray-300 bg-white py-3 pl-11 pr-4 text-sm text-[#073b82] outline-none transition-all focus:border-[#ff5f18] focus:ring-1 focus:ring-[#ff5f18]"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isVerifying}
-                className="group flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#ff8a00] to-[#ff5e00] px-4 py-3.5 text-sm font-bold text-white shadow-[0_5px_15px_-5px_rgba(255,95,24,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_-5px_rgba(255,95,24,0.7)] active:scale-95 disabled:opacity-70"
-              >
-                {isVerifying ? "Verifying..." : "Verify OTP"}
-                <ArrowRight
-                  size={18}
-                  className="transition-transform duration-300 group-hover:translate-x-1"
-                />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setStep(1);
-                  setOtp("");
-                  setSuccessMsg("");
-                  setErrorMsg("");
-                }}
-                className="w-full text-center text-xs font-semibold text-gray-500 hover:text-[#ff5f18] hover:underline"
-              >
-                ← Change Email / Resend OTP
-              </button>
-            </form>
-          )}
-
-          {/* ============ STEP 3: PASSWORD ONLY ============ */}
-          {step === 3 && (
-            <form onSubmit={handleComplete} className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-sm font-bold text-[#073b82]">
-                  Password
-                </label>
-                <div className="relative">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-                    <Lock size={18} className="text-gray-400" />
-                  </div>
-                  <input
-                    type="password"
-                    name="password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    placeholder="••••••••"
-                    required
-                    minLength={8}
-                    className="w-full rounded-lg border border-gray-300 bg-white py-3 pl-11 pr-4 text-sm text-[#073b82] outline-none transition-all focus:border-[#ff5f18] focus:ring-1 focus:ring-[#ff5f18]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-bold text-[#073b82]">
-                  Confirm Password
-                </label>
-                <div className="relative">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-                    <Lock size={18} className="text-gray-400" />
-                  </div>
-                  <input
-                    type="password"
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    placeholder="••••••••"
-                    required
-                    minLength={8}
-                    className="w-full rounded-lg border border-gray-300 bg-white py-3 pl-11 pr-4 text-sm text-[#073b82] outline-none transition-all focus:border-[#ff5f18] focus:ring-1 focus:ring-[#ff5f18]"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isCompleting}
-                className="group flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#ff8a00] to-[#ff5e00] px-4 py-3.5 text-sm font-bold text-white shadow-[0_5px_15px_-5px_rgba(255,95,24,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_-5px_rgba(255,95,24,0.7)] active:scale-95 disabled:opacity-70 mt-2"
-              >
-                {isCompleting ? "Creating Account..." : "Complete Registration"}
-                <ArrowRight
-                  size={18}
-                  className="transition-transform duration-300 group-hover:translate-x-1"
-                />
-              </button>
-            </form>
-          )}
-
-          {/* Divider & Social Logins (Only on Step 1) */}
-          {step === 1 && (
-            <>
-              <div className="my-5 flex items-center">
-                <div className="h-px flex-1 bg-gray-200"></div>
-                <span className="px-4 text-xs font-semibold text-gray-400">
-                  or continue with
-                </span>
-                <div className="h-px flex-1 bg-gray-200"></div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <button className="flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white py-3 text-sm font-bold text-[#073b82] transition hover:bg-gray-50 hover:shadow-sm">
-                  <svg className="h-5 w-5" viewBox="0 0 24 24">
-                    <path
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                      fill="#4285F4"
-                    />
-                    <path
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                      fill="#34A853"
-                    />
-                    <path
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                      fill="#FBBC05"
-                    />
-                    <path
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                      fill="#EA4335"
-                    />
-                  </svg>
-                  Google
-                </button>
-                <button className="flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white py-3 text-sm font-bold text-[#073b82] transition hover:bg-gray-50 hover:shadow-sm">
-                  <svg
-                    className="h-5 w-5"
-                    fill="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"
-                      fill="#1877F2"
-                    />
-                  </svg>
-                  Facebook
-                </button>
-              </div>
-            </>
-          )}
-        </div>
       </div>
-    </div>
+    </main>
   );
 };
 

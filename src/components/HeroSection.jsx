@@ -33,7 +33,7 @@ const RaahiTripHero = () => {
   };
 
   return (
-    <div className="relative z-20 w-full overflow-visible bg-white font-[Poppins]">
+  <div className="relative z-auto w-full overflow-visible bg-white font-[Poppins]">
       <style>{`
         @keyframes flyPlane {
           0% { transform: translateX(-60px) translateY(20px) rotate(15deg) scale(.8); opacity: 0; }
@@ -82,7 +82,7 @@ const RaahiTripHero = () => {
       `}</style>
 
       {/* ================= HERO SECTION ================= */}
-      <section className="relative h-[580px] w-full overflow-hidden sm:h-[540px] md:h-[520px] lg:h-[560px] xl:h-[600px]">
+      <section className="relative h-[580px] w-full overflow-visible sm:h-[540px] md:h-[520px] lg:h-[560px] xl:h-[600px]">
         {/* Background Image - Full Cover */}
         <img
           src="/navbanner.jpeg"
@@ -95,7 +95,7 @@ const RaahiTripHero = () => {
         <div className="absolute inset-0 bg-gradient-to-t from-white/40 via-transparent to-white/5" />
 
         {/* ================= NAVBAR ================= */}
-        <header className="absolute left-0 right-0 top-0 z-50 w-full">
+<header className="absolute left-0 right-0 top-0 z-[99999] w-full">
           <div className="mx-auto flex h-[70px] w-full max-w-[1600px] items-center justify-between px-4 sm:h-[78px] sm:px-6 lg:h-[88px] lg:px-12">
             {/* Logo */}
             <a href="/" className="group relative flex shrink-0 items-center">
@@ -236,18 +236,20 @@ const RaahiTripHero = () => {
         <div className="relative z-10 mx-auto flex h-full w-full max-w-[1600px] flex-col justify-center px-5 pt-[80px] pb-24 sm:px-6 sm:pt-[90px] sm:pb-28 lg:px-12 lg:pb-32">
           <div className="max-w-[620px]">
             <div className="mb-3 flex items-center gap-2 text-[12px] font-bold italic tracking-wider text-[#073b82] sm:text-sm">
-              Travel <span className="text-orange-500">•</span> Stay{" "}
+           HARIDWAR KUMBH 2027 <span className="text-orange-500">•</span>  Travel <span className="text-orange-500">•</span> Stay{" "}
               <span className="text-orange-500">•</span> Explore
             </div>
 
-            <h1 className="text-[34px] font-extrabold leading-[1.12] tracking-tight text-[#073b82] sm:text-[46px] md:text-[50px] lg:text-[56px]">
-              Explore the World <br />
-              with <span className="text-[#ff5f18]">RaahiTrip</span>
+            <h1 className="text-[30px] font-extrabold leading-[1.12] tracking-tight text-[#073b82] sm:text-[46px] md:text-[30px] lg:text-[46px]">
+               Find Your Stay in{" "}
+  <span className="text-[#ff5f18]">Haridwar</span>{" "}
+  for Kumbh 2027
             </h1>
 
             <p className="mt-4 max-w-[460px] text-[13px] font-semibold leading-relaxed text-[#073b82]/80 sm:text-base lg:text-[17px]">
-              Discover amazing places, plan your trips, and create unforgettable
-              memories.
+           Discover hotels, budget stays, dharamshalas and tents
+for a comfortable Kumbh 2027 journey in Haridwar
+with RaahiTrip.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7 sm:gap-4">
@@ -256,7 +258,7 @@ const RaahiTripHero = () => {
                 onClick={scrollToSearch}
                 className="group flex items-center gap-2 rounded-full bg-[#ff5f18] px-6 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(255,95,24,.3)] transition-all duration-300 hover:-translate-y-1 hover:bg-[#ff7a3d]"
               >
-                Start Your Journey
+                   Explore Accommodation
                 <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
               </button>
 
@@ -267,7 +269,7 @@ const RaahiTripHero = () => {
                 <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#073b82]/20 bg-white transition group-hover:border-[#ff5f18] group-hover:text-[#ff5f18]">
                   <Play size={15} className="ml-0.5 fill-current" />
                 </span>
-                Watch Video
+                   Explore Haridwar
               </button>
             </div>
           </div>

@@ -1,10 +1,16 @@
 import {
   ArrowRight,
+  Building2,
   CalendarDays,
+  Car,
   Check,
   ChevronDown,
+  Church,
   Compass,
+  Crown,
+  Footprints,
   Heart,
+  Landmark,
   Map,
   MapPin,
   Minus,
@@ -14,43 +20,184 @@ import {
   SlidersHorizontal,
   Sparkles,
   Tent,
+  Trees,
+  User,
   Users,
   Wallet,
   Waves,
-  X,
+  X
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import FeaturesSection from "./FeaturesSection";
 
+
 const destinations = [
-  { name: "Manali", state: "Himachal Pradesh", type: "Mountains" },
-  { name: "Shimla", state: "Himachal Pradesh", type: "Mountains" },
-  { name: "Goa", state: "India", type: "Beach" },
-  { name: "Jaipur", state: "Rajasthan", type: "Heritage" },
-  { name: "Srinagar", state: "Jammu & Kashmir", type: "Mountains" },
-  { name: "Udaipur", state: "Rajasthan", type: "Romantic" },
-  { name: "Rishikesh", state: "Uttarakhand", type: "Adventure" },
-  { name: "Darjeeling", state: "West Bengal", type: "Mountains" },
-  { name: "Kerala", state: "India", type: "Nature" },
-  { name: "Dubai", state: "UAE", type: "International" },
+  // HARIDWAR
+  { name: "Haridwar", state: "Uttarakhand", type: "Spiritual" },
+  { name: "Har Ki Pauri", state: "Haridwar, Uttarakhand", type: "Pilgrimage" },
+  { name: "Kankhal", state: "Haridwar, Uttarakhand", type: "Spiritual" },
+  { name: "Jwalapur", state: "Haridwar, Uttarakhand", type: "Local Area" },
+  { name: "BHEL Township", state: "Haridwar, Uttarakhand", type: "Local Area" },
+  { name: "Shantikunj", state: "Haridwar, Uttarakhand", type: "Spiritual" },
+  { name: "Bharat Mata Mandir", state: "Haridwar, Uttarakhand", type: "Pilgrimage" },
+  { name: "Mansa Devi Temple", state: "Haridwar, Uttarakhand", type: "Pilgrimage" },
+  { name: "Chandi Devi Temple", state: "Haridwar, Uttarakhand", type: "Pilgrimage" },
+  { name: "Sapt Rishi Ashram", state: "Haridwar, Uttarakhand", type: "Spiritual" },
+  { name: "Bhoopatwala", state: "Haridwar, Uttarakhand", type: "Local Area" },
+  { name: "Bhimgoda", state: "Haridwar, Uttarakhand", type: "Local Area" },
+  { name: "Motichur", state: "Haridwar, Uttarakhand", type: "Local Area" },
+  { name: "Raiwala", state: "Haridwar Region, Uttarakhand", type: "Nature" },
+  { name: "Shyampur", state: "Haridwar, Uttarakhand", type: "Local Area" },
+  { name: "Bahadrabad", state: "Haridwar, Uttarakhand", type: "Local Area" },
+  { name: "Patanjali Yogpeeth", state: "Haridwar, Uttarakhand", type: "Spiritual" },
+  { name: "Piran Kaliyar", state: "Roorkee, Uttarakhand", type: "Pilgrimage" },
+  { name: "Roorkee", state: "Haridwar, Uttarakhand", type: "City" },
+  { name: "Laksar", state: "Haridwar, Uttarakhand", type: "Town" },
+
+  // RISHIKESH
+  { name: "Rishikesh", state: "Dehradun, Uttarakhand", type: "Spiritual" },
+  { name: "Tapovan", state: "Rishikesh, Uttarakhand", type: "Adventure" },
+  { name: "Muni Ki Reti", state: "Rishikesh, Uttarakhand", type: "Spiritual" },
+  { name: "Swarg Ashram", state: "Rishikesh, Uttarakhand", type: "Spiritual" },
+  { name: "Ram Jhula", state: "Rishikesh, Uttarakhand", type: "Tourist Spot" },
+  { name: "Laxman Jhula", state: "Rishikesh, Uttarakhand", type: "Tourist Spot" },
+  { name: "Shivpuri", state: "Rishikesh, Uttarakhand", type: "Adventure" },
+  { name: "Byasi", state: "Rishikesh, Uttarakhand", type: "Camping" },
+  { name: "Neelkanth Mahadev", state: "Pauri Garhwal, Uttarakhand", type: "Pilgrimage" },
+  { name: "Narendra Nagar", state: "Tehri Garhwal, Uttarakhand", type: "Hill Station" },
+  { name: "Gulab Nagar", state: "Rishikesh Region, Uttarakhand", type: "Nature" },
+  { name: "Kaudiyala", state: "Tehri Garhwal, Uttarakhand", type: "Adventure" },
+  { name: "Marine Drive", state: "Rishikesh Region, Uttarakhand", type: "Nature" },
+
+  // DEHRADUN REGION
+  { name: "Dehradun", state: "Uttarakhand", type: "City" },
+  { name: "Mussoorie", state: "Dehradun, Uttarakhand", type: "Hill Station" },
+  { name: "Doiwala", state: "Dehradun, Uttarakhand", type: "Town" },
+  { name: "Sahastradhara", state: "Dehradun, Uttarakhand", type: "Nature" },
+  { name: "Vikasnagar", state: "Dehradun, Uttarakhand", type: "Town" },
+  { name: "Chakrata", state: "Dehradun, Uttarakhand", type: "Hill Station" },
+
+  // TEHRI GARHWAL
+  { name: "New Tehri", state: "Tehri Garhwal, Uttarakhand", type: "Hill Station" },
+  { name: "Tehri Lake", state: "Tehri Garhwal, Uttarakhand", type: "Adventure" },
+  { name: "Chamba", state: "Tehri Garhwal, Uttarakhand", type: "Hill Station" },
+  { name: "Dhanaulti", state: "Tehri Garhwal, Uttarakhand", type: "Nature" },
+
+  // PAURI GARHWAL
+  { name: "Pauri", state: "Pauri Garhwal, Uttarakhand", type: "Hill Station" },
+  { name: "Lansdowne", state: "Pauri Garhwal, Uttarakhand", type: "Hill Station" },
+  { name: "Kotdwar", state: "Pauri Garhwal, Uttarakhand", type: "Town" },
+  { name: "Devprayag", state: "Tehri Garhwal, Uttarakhand", type: "Pilgrimage" },
+  { name: "Srinagar", state: "Pauri Garhwal, Uttarakhand", type: "City" },
+
+  // CHAR DHAM & PILGRIMAGE
+  { name: "Badrinath", state: "Chamoli, Uttarakhand", type: "Pilgrimage" },
+  { name: "Kedarnath", state: "Rudraprayag, Uttarakhand", type: "Pilgrimage" },
+  { name: "Gangotri", state: "Uttarkashi, Uttarakhand", type: "Pilgrimage" },
+  { name: "Yamunotri", state: "Uttarkashi, Uttarakhand", type: "Pilgrimage" },
+  { name: "Uttarkashi", state: "Uttarakhand", type: "Spiritual" },
+  { name: "Rudraprayag", state: "Uttarakhand", type: "Pilgrimage" },
+  { name: "Joshimath", state: "Chamoli, Uttarakhand", type: "Hill Station" },
+  { name: "Guptkashi", state: "Rudraprayag, Uttarakhand", type: "Pilgrimage" },
+  { name: "Sonprayag", state: "Rudraprayag, Uttarakhand", type: "Pilgrimage" },
+  { name: "Gaurikund", state: "Rudraprayag, Uttarakhand", type: "Pilgrimage" },
+
+  // OTHER UTTARAKHAND DESTINATIONS
+  { name: "Nainital", state: "Uttarakhand", type: "Hill Station" },
+  { name: "Bhimtal", state: "Nainital, Uttarakhand", type: "Nature" },
+  { name: "Ranikhet", state: "Almora, Uttarakhand", type: "Hill Station" },
+  { name: "Almora", state: "Uttarakhand", type: "Hill Station" },
+  { name: "Kausani", state: "Bageshwar, Uttarakhand", type: "Nature" },
+  { name: "Mukteshwar", state: "Nainital, Uttarakhand", type: "Hill Station" },
+  { name: "Jim Corbett", state: "Nainital Region, Uttarakhand", type: "Wildlife" },
+  { name: "Ramnagar", state: "Nainital, Uttarakhand", type: "Wildlife" },
+  { name: "Auli", state: "Chamoli, Uttarakhand", type: "Adventure" },
+  { name: "Chopta", state: "Rudraprayag, Uttarakhand", type: "Nature" },
+  { name: "Munsiyari", state: "Pithoragarh, Uttarakhand", type: "Hill Station" },
+  { name: "Pithoragarh", state: "Uttarakhand", type: "Hill Station" }
 ];
+
+
 
 const travelTypes = [
+  // Spiritual & Religious
+  { label: "Pilgrimage", icon: Church },
+  { label: "Spiritual", icon: Heart },
+  { label: "Temple Visit", icon: Landmark },
+  { label: "Char Dham Yatra", icon: Mountain },
+  { label: "Ganga Aarti", icon: Waves },
+
+  // Adventure & Outdoor
   { label: "Adventure", icon: Mountain },
-  { label: "Beach", icon: Waves },
-  { label: "Romantic", icon: Heart },
   { label: "Camping", icon: Tent },
+  { label: "Trekking", icon: Footprints },
+  { label: "River Rafting", icon: Waves },
+  { label: "Wildlife", icon: Trees },
+
+  // Leisure & Holiday
   { label: "Family", icon: Users },
+  { label: "Romantic", icon: Heart },
+  { label: "Honeymoon", icon: Heart },
+  { label: "Beach", icon: Waves },
+  { label: "Hill Station", icon: Mountain },
+  { label: "Nature", icon: Trees },
+  { label: "Weekend Getaway", icon: Car },
+
+  // Other Travel
+  { label: "Solo Travel", icon: User },
+  { label: "Group Travel", icon: Users },
+  { label: "Cultural", icon: Landmark },
+  { label: "Heritage", icon: Building2 },
+  { label: "Luxury", icon: Crown },
+  { label: "Budget Travel", icon: Wallet },
 ];
 
+
 const tripPreferences = [
+  // Budget & Comfort
   "Budget Friendly",
   "Luxury",
+  "Premium Stay",
+  "Affordable Stay",
+
+  // Spiritual & Religious
+  "Spiritual",
+  "Pilgrimage",
+  "Char Dham Yatra",
+  "Temple Visit",
+  "Ganga Aarti",
+  "Yoga & Meditation",
+
+  // Nature & Adventure
   "Nature",
+  "Adventure",
+  "Trekking",
+  "Camping",
+  "River Rafting",
+  "Wildlife",
+  "Hill Station",
+
+  // Travel Experiences
   "Sightseeing",
   "Road Trip",
-  "Spiritual",
+  "Weekend Getaway",
+  "Heritage & Culture",
+  "Beach Holiday",
+
+  // Travellers
+  "Family Trip",
+  "Couple Trip",
+  "Honeymoon",
+  "Solo Travel",
+  "Group Travel",
+  "Friends Trip",
+
+  // Special Occasions
+  "Kumbh Mela",
+  "Festival & Events",
+  "Photography",
 ];
+
 
 const mockPackages = [
   {
@@ -283,7 +430,7 @@ const SearchBar = () => {
   return (
     <section
       id="trip-search"
-      className="relative z-30 -mt-16 w-full scroll-mt-5 bg-transparent pb-8 font-[Poppins] sm:-mt-20 md:-mt-24 lg:-mt-28"
+  className="relative z-10 -mt-16 w-full scroll-mt-5 bg-transparent pb-8 font-[Poppins] sm:-mt-20 md:-mt-24 lg:-mt-28"
     >
       <div className="mx-auto w-full max-w-[1240px] px-3 sm:px-6">
         {/* SEARCH CARD */}
@@ -295,7 +442,7 @@ const SearchBar = () => {
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-50 text-[#ff5f18] sm:h-8 sm:w-8">
                   <Compass size={17} />
                 </span>
-                Smart Trip Search
+               Find Your Stay
               </div>
               <p className="mt-0.5 hidden text-[11px] text-gray-500 sm:block">
                 Personalise your journey and discover the perfect getaway.
@@ -347,7 +494,7 @@ const SearchBar = () => {
                 </button>
 
                 {activeDropdown === "destination" && (
-                  <div className="absolute left-0 top-[calc(100%+7px)] z-[80] w-full min-w-0 rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl sm:min-w-[280px] sm:p-4">
+<div className="absolute left-0 top-[calc(100%+7px)] z-[100] w-full min-w-0 rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl sm:min-w-[280px] sm:p-4">
                     <div className="relative">
                       <Search size={15} className="absolute left-3 top-3 text-gray-400" />
                       <input
@@ -461,7 +608,7 @@ const SearchBar = () => {
             {activeDropdown === "dates" && (
               <div className="mt-3 rounded-2xl border border-gray-100 bg-white p-3 shadow-lg sm:mt-4 sm:p-4">
                 <div className="mb-3 flex items-center justify-between">
-                  <p className="text-sm font-bold text-[#073b82]">Select travel dates</p>
+                  <p className="text-sm font-bold text-[#073b82]">Select Check-in aur check-out</p>
                   <button type="button" onClick={() => setActiveDropdown("")} aria-label="Close dates">
                     <X size={17} />
                   </button>
@@ -469,7 +616,7 @@ const SearchBar = () => {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="text-[10px] font-bold text-gray-500">
-                    DEPARTURE
+                    Check-in
                     <input
                       type="date"
                       min={today}
@@ -485,7 +632,7 @@ const SearchBar = () => {
                   </label>
 
                   <label className="text-[10px] font-bold text-gray-500">
-                    RETURN
+                    Check-out
                     <input
                       type="date"
                       min={checkIn || today}
@@ -540,7 +687,7 @@ const SearchBar = () => {
             {activeDropdown === "travellers" && (
               <div className="mt-3 rounded-2xl border border-gray-100 bg-white p-3 shadow-lg sm:mt-4 sm:p-4">
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="text-sm font-bold text-[#073b82]">Who's travelling?</p>
+                  <p className="text-sm font-bold text-[#073b82]"> Adults, children aur rooms.?</p>
                   <button type="button" onClick={() => setActiveDropdown("")} aria-label="Close travellers">
                     <X size={17} />
                   </button>
@@ -605,7 +752,7 @@ const SearchBar = () => {
                   onClick={() => setActiveDropdown("")}
                   className="mt-4 w-full rounded-xl bg-[#073b82] py-3 text-sm font-bold text-white transition hover:bg-[#ff5f18]"
                 >
-                  Apply Travellers
+                  Apply Adults, children aur rooms.
                 </button>
               </div>
             )}
@@ -619,7 +766,7 @@ const SearchBar = () => {
                   className="flex items-center gap-2 text-[11px] font-bold text-[#073b82] transition hover:text-[#ff5f18] sm:text-xs"
                 >
                   <SlidersHorizontal size={15} className="text-[#ff5f18]" />
-                  Advanced Trip Preferences
+                  Budget and facilities
                   <ChevronDown
                     size={14}
                     className={`transition-transform ${showAdvanced ? "rotate-180" : ""}`}
@@ -742,7 +889,7 @@ const SearchBar = () => {
                 className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#ff9500] to-[#ff5a00] px-6 py-3 text-xs font-extrabold text-white shadow-[0_6px_18px_rgba(255,94,0,.25)] transition duration-300 hover:-translate-y-0.5 hover:shadow-xl sm:w-auto sm:px-7 sm:py-3 sm:text-sm"
               >
                 <Search size={16} />
-                Search My Trip
+               Search Stays
                 <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
               </button>
             </div>

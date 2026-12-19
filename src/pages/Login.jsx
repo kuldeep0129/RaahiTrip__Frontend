@@ -1,314 +1,371 @@
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+
+import { GoogleLogin } from "@react-oauth/google";
 import {
-  Mail,
   ArrowRight,
-  Plane,
+  Compass,
   KeyRound,
-  ArrowLeft,
-  Car,
-  Bike,
+  Mail,
+  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useLoginExternalMutation } from "../features/auth/authApi";
+import "./style/auth-animations.css";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [showOtpInput, setShowOtpInput] = useState(false);
+  const [googleError, setGoogleError] = useState("");
+
   const navigate = useNavigate();
+
+  const [loginExternal, { isLoading: googleLoading }] =
+    useLoginExternalMutation();
+
+  const handleGoogleSuccess = async (response) => {
+    try {
+      const result = await loginExternal({
+        provider: 1,
+        token: response.credential,
+      }).unwrap();
+
+      localStorage.setItem("token", result.accessToken);
+      navigate("/");
+    } catch (error) {
+      console.error(error);
+      setGoogleError(
+        error?.data?.detail ||
+          error?.data?.message ||
+          "Google login failed. Please try again."
+      );
+    }
+  };
 
   const handleSendOtp = (e) => {
     e.preventDefault();
-    if (!email) return alert("Please enter a valid email.");
+
+    if (!email) {
+      return alert("Please enter a valid email.");
+    }
+
     console.log("Sending OTP to email:", email);
     setShowOtpInput(true);
   };
 
   const handleLogin = (e) => {
     e.preventDefault();
-    if (otp.length < 4) return alert("Please enter a valid OTP.");
+
+    if (otp.length < 4) {
+      return alert("Please enter a valid OTP.");
+    }
+
     console.log("Verifying OTP:", otp);
     alert("Login Successful!");
-    // navigate("/dashboard");
   };
 
   return (
-    <div className="flex min-h-screen w-full font-[Poppins] bg-white">
-      {/* ================= CINEMATIC ANIMATIONS CSS ================= */}
-      <style>{`
-        /* Total Cycle: 12 Seconds */
-        @keyframes flyPlane {
-          0% { transform: translateX(-80px) translateY(20px) rotate(15deg) scale(0.8); opacity: 0; }
-          15% { opacity: 1; transform: translateX(20px) translateY(0px) rotate(5deg) scale(1); }
-          45% { transform: translateX(100px) translateY(-30px) rotate(-10deg) scale(1.1); opacity: 1; }
-          80% { transform: translateX(250px) translateY(-80px) rotate(-30deg) scale(1); opacity: 1; }
-          100% { transform: translateX(350px) translateY(-130px) rotate(-45deg) scale(0.8); opacity: 0; }
-        }
-        @keyframes flyCar {
-          0% { transform: translateX(-80px) translateY(20px) rotate(10deg) scale(0.8); opacity: 0; }
-          15% { opacity: 1; transform: translateX(20px) translateY(0px) rotate(0deg) scale(1); }
-          45% { transform: translateX(100px) translateY(-30px) rotate(-15deg) scale(1.1); opacity: 1; }
-          80% { transform: translateX(250px) translateY(-80px) rotate(-25deg) scale(1); opacity: 1; }
-          100% { transform: translateX(350px) translateY(-130px) rotate(-35deg) scale(0.8); opacity: 0; }
-        }
-        @keyframes flyBike {
-          0% { transform: translateX(-80px) translateY(20px) rotate(15deg) scale(0.8); opacity: 0; }
-          15% { opacity: 1; transform: translateX(20px) translateY(0px) rotate(5deg) scale(1); }
-          45% { transform: translateX(100px) translateY(-30px) rotate(-15deg) scale(1.1); opacity: 1; }
-          80% { transform: translateX(250px) translateY(-80px) rotate(-30deg) scale(1); opacity: 1; }
-          100% { transform: translateX(350px) translateY(-130px) rotate(-45deg) scale(0.8); opacity: 0; }
-        }
-        @keyframes logoZoom {
-          0%, 10% { transform: scale(1); }
-          15% { transform: scale(1.12); }
-          20%, 35% { transform: scale(1); }
-          40% { transform: scale(1.12); }
-          45%, 75% { transform: scale(1); }
-          80% { transform: scale(1.12); }
-          85%, 100% { transform: scale(1); }
-        }
-        @keyframes smokePuff {
-          0% { transform: scale(0.5) translate(0, 0); opacity: 0; }
-          15% { opacity: 0.6; }
-          100% { transform: scale(2.5) translate(40px, -40px); opacity: 0; }
-        }
-        .animate-plane { animation: flyPlane 12s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-        .animate-car { animation: flyCar 12s cubic-bezier(0.4, 0, 0.2, 1) 4s infinite; }
-        .animate-bike { animation: flyBike 12s cubic-bezier(0.4, 0, 0.2, 1) 8s infinite; }
-        .animate-logo { animation: logoZoom 12s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-        .animate-smoke-1 { animation: smokePuff 3s ease-out 0.5s infinite; }
-        .animate-smoke-2 { animation: smokePuff 3.5s ease-out 4.5s infinite; }
-        .animate-smoke-3 { animation: smokePuff 4s ease-out 8.5s infinite; }
-      `}</style>
-      {/* ================================================== */}
+    <main className="raahi-auth-page min-h-screen overflow-hidden bg-[#f3f1eb] px-3 py-3 font-[Poppins] sm:px-5 sm:py-5 lg:px-8 lg:py-7">
+      <div className="raahi-auth-shell mx-auto grid min-h-[calc(100vh-24px)] max-w-[1440px] overflow-hidden rounded-[28px] bg-white shadow-[0_28px_90px_-35px_rgba(20,39,34,0.28)] sm:min-h-[calc(100vh-40px)] sm:rounded-[34px] lg:grid-cols-[1.04fr_0.96fr]">
 
-      {/* ================= LEFT SIDE: IMAGE & BRANDING ================= */}
-      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden lg:flex">
-        <img
-          src="/login.gif" // Yahan aapki GIF ya image
-          alt="Travel Background"
-          className="absolute inset-0 h-full w-full object-cover object-center"
-        />
+        {/* FORM SIDE */}
+        <section className="raahi-auth-form order-2 flex items-center justify-center px-5 py-8 sm:px-10 sm:py-10 lg:order-1 lg:px-12 xl:px-20">
+          <div className="w-full max-w-[470px]">
 
-        {/* Halka dark overlay taaki animations chamak kar dikhein */}
-        <div className="absolute inset-0 bg-black/20"></div>
+            <header className="mb-9 flex items-center justify-between gap-4">
+              <Link to="/" className="inline-flex items-center gap-2.5">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#143d35] text-[#f4b46d] shadow-lg shadow-emerald-950/10">
+                  <Compass size={23} strokeWidth={1.8} />
+                </span>
 
-        {/* Logo with Cinematic Animations */}
-        <div className="relative z-10 p-10">
-          <Link to="/" className="group relative flex shrink-0 items-center">
-            {/* SMOKE EFFECTS (Peeche se nikalta hua) */}
-            <div className="absolute top-1/2 left-1/2 z-0 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40 blur-xl animate-smoke-1 pointer-events-none"></div>
-            <div className="absolute top-1/3 left-1/3 z-0 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-300/40 blur-lg animate-smoke-2 pointer-events-none"></div>
-            <div className="absolute bottom-1/3 right-1/3 z-0 h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-200/40 blur-xl animate-smoke-3 pointer-events-none"></div>
+                <span className="text-[19px] font-extrabold tracking-[-0.06em] text-[#173d35]">
+                  raahi<span className="text-[#d77c43]">trip</span>
+                </span>
+              </Link>
 
-            {/* ✈️ 1. AIRPLANE */}
-            <div className="absolute inset-0 z-20 pointer-events-none flex items-center">
-              <div className="animate-plane relative text-[#ff922d] drop-shadow-[0_0_8px_rgba(255,146,45,0.8)]">
-                <Plane size={32} strokeWidth={2} fill="currentColor" />
+              <Link
+                to="/register"
+                className="rounded-full border border-[#e6e9e4] px-4 py-2.5 text-xs font-semibold text-[#31584f] transition hover:border-[#d77c43] hover:text-[#c66c35] sm:text-sm"
+              >
+                Create account
+              </Link>
+            </header>
+
+            <div className="mb-8">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#f5f1e9] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#b66b3c]">
+                <Sparkles size={13} />
+                Your journey, continued
               </div>
+
+              <h1 className="text-[34px] font-semibold leading-[1.12] tracking-[-0.055em] text-[#183b34] sm:text-[42px]">
+                Welcome back<span className="text-[#d77c43]">.</span>
+              </h1>
+
+              <p className="mt-3 max-w-sm text-sm leading-6 text-[#7b8982]">
+                Sign in to pick up where you left off and make your next stay
+                memorable.
+              </p>
             </div>
 
-            {/* 🚗 2. CAR */}
-            <div className="absolute inset-0 z-20 pointer-events-none flex items-center">
-              <div className="animate-car relative text-blue-500 drop-shadow-[0_0_8px_rgba(59,130,246,0.8)]">
-                <Car size={32} strokeWidth={2} fill="currentColor" />
+            {googleError && (
+              <div
+                role="alert"
+                className="mb-5 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600"
+              >
+                {googleError}
+                {googleError.includes("not registered") && (
+                  <Link
+                    to="/register"
+                    className="ml-1 font-bold underline"
+                  >
+                    Create an account
+                  </Link>
+                )}
               </div>
-            </div>
+            )}
 
-            {/* 🚲 3. BIKE */}
-            <div className="absolute inset-0 z-20 pointer-events-none flex items-center">
-              <div className="animate-bike relative text-green-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.8)]">
-                <Bike size={32} strokeWidth={2.5} />
-              </div>
-            </div>
-
-            {/* Actual Logo */}
-            <img
-              src="/logo.png"
-              alt="RaahiTrip"
-              className="animate-logo relative z-10 h-40 w-auto object-contain drop-shadow-2xl"
-            />
-          </Link>
-        </div>
-      </div>
-
-      {/* ================= RIGHT SIDE: LOGIN FORM ================= */}
-      <div className="flex w-full items-center justify-center px-6 py-12 lg:w-1/2 bg-[#faf9f6]">
-        <div className="w-full max-w-md">
-          <div className="mb-8 text-right text-xs font-semibold text-gray-500">
-            Need help?{" "}
-            <a href="#" className="text-[#ff5f18] hover:underline">
-              Contact Support
-            </a>
-          </div>
-
-          {/* Tabs */}
-          <div className="mb-8 flex rounded-full bg-gray-200/50 p-1">
-            <button className="flex-1 rounded-full bg-[#ff7a3d] py-2.5 text-sm font-bold text-white shadow-md">
-              Login
-            </button>
-            <Link
-              to="/register"
-              className="flex-1 rounded-full py-2.5 text-center text-sm font-bold text-gray-500 hover:text-[#073b82] transition"
+            <form
+              onSubmit={showOtpInput ? handleLogin : handleSendOtp}
+              className="space-y-5"
             >
-              Create Account
-            </Link>
-          </div>
+              <div>
+                <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#49645b]">
+                  Email address
+                </label>
 
-          <div className="mb-8">
-            <h1 className="text-3xl font-extrabold text-[#073b82]">
-              Welcome Back!
-            </h1>
-            <p className="mt-1 text-sm text-gray-500">
-              Sign in to access your trips, bookings & deals.
-            </p>
-          </div>
+                <div className="group relative">
+                  <Mail
+                    size={18}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#91a098] transition group-focus-within:text-[#d77c43]"
+                  />
 
-          {/* Form */}
-          <form
-            onSubmit={showOtpInput ? handleLogin : handleSendOtp}
-            className="space-y-5"
-          >
-            {/* Email Input */}
-            <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#073b82]">
-                Email Address
-              </label>
-              <div className="relative">
-                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-                  <Mail size={18} className="text-gray-400" />
-                </div>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. travel@raahitrip.com"
-                  required
-                  disabled={showOtpInput}
-                  className="w-full rounded-lg border border-gray-300 bg-white py-3 pl-11 pr-4 text-sm text-[#073b82] outline-none transition-all focus:border-[#ff5f18] focus:ring-1 focus:ring-[#ff5f18] disabled:bg-gray-100 disabled:opacity-70"
-                />
-              </div>
-            </div>
-
-            {/* OTP Input */}
-            <div>
-              <label className="mb-1.5 block text-sm font-bold text-[#073b82]">
-                Enter OTP
-              </label>
-              <div className="flex items-center gap-3">
-                <div className="relative flex-1">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-                    <KeyRound size={18} className="text-gray-400" />
-                  </div>
                   <input
-                    type="text"
-                    value={otp}
-                    onChange={(e) =>
-                      setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
-                    }
-                    placeholder="••••••"
-                    maxLength="6"
-                    disabled={!showOtpInput}
-                    className="w-full rounded-lg border border-gray-300 bg-white py-3 pl-11 pr-4 text-sm text-[#073b82] outline-none transition-all focus:border-[#ff5f18] focus:ring-1 focus:ring-[#ff5f18] disabled:bg-gray-100 disabled:opacity-70"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    required
+                    disabled={showOtpInput}
+                    className="h-[54px] w-full rounded-2xl border border-[#e5eae5] bg-[#f9faf7] pl-12 pr-4 text-sm text-[#183b34] outline-none transition placeholder:text-[#aab4ae] focus:border-[#d99a6b] focus:bg-white focus:ring-4 focus:ring-[#d77c43]/10 disabled:opacity-60"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={handleSendOtp}
-                  disabled={!email || showOtpInput}
-                  className="shrink-0 rounded-lg border border-gray-300 bg-white px-4 py-3 text-xs font-bold text-gray-600 shadow-sm transition hover:bg-gray-50 disabled:opacity-50"
-                >
-                  Send OTP
-                </button>
               </div>
-            </div>
 
-            {/* Remember Me */}
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                id="remember"
-                className="h-4 w-4 rounded border-gray-300 text-[#ff5f18] focus:ring-[#ff5f18]"
-              />
-              <label
-                htmlFor="remember"
-                className="ml-2 block text-sm font-medium text-gray-600"
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold uppercase tracking-[0.12em] text-[#49645b]">
+                    One-time password
+                  </label>
+
+                  {showOtpInput && (
+                    <span className="text-[11px] font-semibold text-[#43856d]">
+                      OTP step active
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <div className="group relative min-w-0 flex-1">
+                    <KeyRound
+                      size={18}
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-[#91a098] transition group-focus-within:text-[#d77c43]"
+                    />
+
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={otp}
+                      onChange={(e) =>
+                        setOtp(
+                          e.target.value.replace(/\D/g, "").slice(0, 6)
+                        )
+                      }
+                      placeholder="Enter 6-digit code"
+                      maxLength={6}
+                      disabled={!showOtpInput}
+                      className="h-[54px] w-full rounded-2xl border border-[#e5eae5] bg-[#f9faf7] pl-12 pr-4 text-sm tracking-[0.18em] text-[#183b34] outline-none transition placeholder:tracking-normal placeholder:text-[#aab4ae] focus:border-[#d99a6b] focus:bg-white focus:ring-4 focus:ring-[#d77c43]/10 disabled:opacity-60"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSendOtp}
+                    disabled={!email || showOtpInput}
+                    className="h-[54px] shrink-0 rounded-2xl border border-[#e6e9e4] bg-white px-5 text-xs font-bold text-[#b66b3c] transition hover:border-[#d77c43] hover:bg-[#fffaf5] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Send code
+                  </button>
+                </div>
+
+                <p className="mt-2 text-[11px] leading-5 text-[#9aa59e]">
+                  We’ll send a secure verification code to your email.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <label
+                  htmlFor="remember"
+                  className="flex cursor-pointer items-center gap-2 text-xs text-[#718078]"
+                >
+                  <input
+                    type="checkbox"
+                    id="remember"
+                    className="h-4 w-4 rounded border-[#d7dfd8] accent-[#173d35]"
+                  />
+                  Keep me signed in
+                </label>
+
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#8c9a92]">
+                  <ShieldCheck size={14} />
+                  Secure sign in
+                </span>
+              </div>
+
+              <button
+                type="submit"
+                className="group flex h-[56px] w-full items-center justify-center gap-3 rounded-2xl bg-[#173d35] px-5 text-sm font-bold text-white shadow-[0_12px_25px_-12px_rgba(23,61,53,0.7)] transition hover:-translate-y-0.5 hover:bg-[#204f44] hover:shadow-lg active:translate-y-0"
               >
-                Remember me
-              </label>
+                {showOtpInput ? "Verify & sign in" : "Continue with email"}
+
+                <ArrowRight
+                  size={18}
+                  className="transition-transform group-hover:translate-x-1"
+                />
+              </button>
+            </form>
+
+            <div className="my-6 flex items-center gap-3">
+              <span className="h-px flex-1 bg-[#edf0ec]" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a1aaa4]">
+                Or continue with
+              </span>
+              <span className="h-px flex-1 bg-[#edf0ec]" />
             </div>
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              className="group flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#ff8a00] to-[#ff5e00] px-4 py-3.5 text-sm font-bold text-white shadow-[0_5px_15px_-5px_rgba(255,95,24,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_-5px_rgba(255,95,24,0.7)] active:scale-95"
-            >
-              {showOtpInput ? "Verify & Login" : "Login to Your Account"}
-              <ArrowRight
-                size={18}
-                className="transition-transform duration-300 group-hover:translate-x-1"
-              />
-            </button>
-          </form>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex min-h-[48px] flex-1 items-center justify-center overflow-hidden rounded-2xl border border-[#e5eae5] bg-white px-2 transition hover:border-[#cbd6ce] [&>div]:w-full [&_iframe]:max-w-full">
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={() =>
+                    setGoogleError(
+                      "Google authentication failed. Please try again."
+                    )
+                  }
+                  theme="outline"
+                  size="large"
+                  text="continue_with"
+                  shape="rectangular"
+                  width="100%"
+                  useOneTap={false}
+                  logo_alignment="left"
+                />
+              </div>
 
-          {/* Divider */}
-          <div className="my-6 flex items-center">
-            <div className="h-px flex-1 bg-gray-200"></div>
-            <span className="px-4 text-xs font-semibold text-gray-400">
-              or continue with
-            </span>
-            <div className="h-px flex-1 bg-gray-200"></div>
+              <button
+                type="button"
+                className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl border border-[#e5eae5] bg-white px-4 text-sm font-semibold text-[#52685e] transition hover:border-[#cbd6ce] hover:bg-[#fafbf8]"
+              >
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"
+                    fill="#1877F2"
+                  />
+                </svg>
+                Facebook
+              </button>
+            </div>
+
+            {googleLoading && (
+              <p className="mt-3 text-center text-xs text-[#87968d]">
+                Signing in with Google...
+              </p>
+            )}
+
+            <p className="mt-8 text-center text-xs text-[#89968f]">
+              New to RaahiTrip?{" "}
+              <Link
+                to="/register"
+                className="font-bold text-[#bd7042] hover:underline"
+              >
+                Create your account
+              </Link>
+            </p>
+
+            <p className="mt-5 text-center text-[10px] leading-5 text-[#aab3ad]">
+              By continuing, you agree to our Terms of Service and Privacy
+              Policy.
+            </p>
+          </div>
+        </section>
+
+        {/* VISUAL STORY SIDE */}
+        <aside className="raahi-auth-visual relative order-1 min-h-[260px] overflow-hidden bg-[#173d35] sm:min-h-[320px] lg:order-2 lg:min-h-full">
+
+          <picture className="absolute inset-0">
+            <source
+              media="(max-width: 767px)"
+              srcSet="/Login_Background_mobile.png"
+            />
+
+            <img
+              src="/Login_Background_desktop.png"
+              alt="Explore beautiful travel destinations with RaahiTrip"
+              className="h-full w-full object-cover opacity-75"
+            />
+          </picture>
+
+          <div className="absolute inset-0 bg-gradient-to-t from-[#102b25]/90 via-[#173d35]/35 to-[#173d35]/20" />
+          <div className="absolute inset-0 bg-[#173d35]/10" />
+
+          <div className="absolute left-5 top-5 z-10 rounded-full border border-white/25 bg-black/15 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-white backdrop-blur-md sm:left-9 sm:top-9">
+            Your journey, continued
           </div>
 
-          {/* Social Login Buttons (Only Google & Facebook) */}
-          <div className="grid grid-cols-2 gap-4">
-            {/* Google Button */}
-            <button className="flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white py-3 text-sm font-bold text-[#073b82] transition hover:bg-gray-50 hover:shadow-sm">
-              <svg className="h-5 w-5" viewBox="0 0 24 24">
-                <path
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                  fill="#4285F4"
-                />
-                <path
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                  fill="#34A853"
-                />
-                <path
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                  fill="#FBBC05"
-                />
-                <path
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                  fill="#EA4335"
-                />
-              </svg>
-              Google
-            </button>
+          <div className="absolute bottom-7 left-6 right-6 z-10 text-white sm:bottom-10 sm:left-9 sm:right-9 lg:bottom-14 lg:left-12 lg:right-12">
 
-            {/* Facebook Button */}
-            <button className="flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white py-3 text-sm font-bold text-[#073b82] transition hover:bg-gray-50 hover:shadow-sm">
-              <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
-                <path
-                  d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"
-                  fill="#1877F2"
-                />
-              </svg>
-              Facebook
-            </button>
+            <div className="mb-4 flex items-center gap-2 text-xs font-semibold tracking-wider text-[#f6c18d]">
+              <span className="h-px w-8 bg-[#f6c18d]" />
+              THE ART OF GETTING AWAY
+            </div>
+
+            <h2 className="max-w-[520px] text-[28px] font-semibold leading-[1.12] tracking-[-0.045em] sm:text-4xl lg:text-[clamp(2.5rem,4vw,4.2rem)]">
+              Find your place in the world
+              <span className="text-[#f2b77f]">.</span>
+            </h2>
+
+            <p className="mt-4 max-w-md text-xs leading-6 text-white/85 sm:text-sm">
+              Thoughtful stays, beautiful places and journeys that stay with you
+              long after you return.
+            </p>
+
+            <div className="mt-7 hidden items-center gap-3 border-t border-white/20 pt-5 sm:flex">
+              <div className="flex -space-x-2">
+                <span className="h-8 w-8 rounded-full border-2 border-[#24483f] bg-[#d9a17b]" />
+                <span className="h-8 w-8 rounded-full border-2 border-[#24483f] bg-[#e8c8a4]" />
+                <span className="h-8 w-8 rounded-full border-2 border-[#24483f] bg-[#9aa98c]" />
+              </div>
+
+              <p className="text-[11px] leading-5 text-white/80">
+                Made for curious minds
+                <br />
+                <strong className="text-white">
+                  and meaningful getaways.
+                </strong>
+              </p>
+            </div>
           </div>
 
-          {/* Register Link */}
-          <p className="mt-8 text-center text-sm font-medium text-gray-500">
-            New to RaahiTrip?{" "}
-            <Link
-              to="/register"
-              className="font-bold text-[#ff5f18] hover:underline"
-            >
-              Create an account
-            </Link>
-          </p>
-        </div>
+          <div className="absolute right-7 top-1/2 hidden h-44 w-44 -translate-y-1/2 rounded-full border border-white/20 lg:block" />
+          <div className="absolute right-16 top-1/2 hidden h-28 w-28 -translate-y-1/2 rounded-full border border-white/20 lg:block" />
+
+        </aside>
       </div>
-    </div>
+    </main>
   );
 };
 

@@ -1,35 +1,42 @@
-import { ShieldCheck, Headphones, Smile, Gift, BadgeCheck } from "lucide-react";
+
+import {
+  ShieldCheck,
+  Headphones,
+  Smile,
+  MapPin,
+  BadgeCheck,
+} from "lucide-react";
 
 const FeaturesSection = () => {
   const features = [
     {
       icon: BadgeCheck,
-      title: "Best Price",
-      subtitle: "Guaranteed",
+      title: "Verified Stay Options",
+      subtitle: "Explore trusted properties",
       iconClass: "text-[#0876dd]",
     },
     {
       icon: ShieldCheck,
-      title: "Trusted & Safe",
-      subtitle: "Travel",
+      title: "Safe & Secure",
+      subtitle: "Plan your stay confidently",
       iconClass: "text-green-500",
     },
     {
       icon: Headphones,
-      title: "24/7 Customer",
-      subtitle: "Support",
+      title: "Booking Assistance",
+      subtitle: "We're here to help",
       iconClass: "text-[#0876dd]",
     },
     {
       icon: Smile,
-      title: "Easy Booking",
-      subtitle: "Process",
+      title: "Easy Stay Booking",
+      subtitle: "Simple booking experience",
       iconClass: "text-yellow-500",
     },
     {
-      icon: Gift,
-      title: "Exclusive",
-      subtitle: "Deals",
+      icon: MapPin,
+      title: "Multiple Stay Options",
+      subtitle: "Hotels, rooms & dharamshalas",
       iconClass: "text-red-500",
     },
   ];

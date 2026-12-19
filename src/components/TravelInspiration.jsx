@@ -1,51 +1,88 @@
 
-import { ArrowRight, Compass, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  Compass,
+  Sparkles,
+  MapPin,
+  Landmark,
+  Mountain,
+  BedDouble,
+  CalendarDays,
+} from "lucide-react";
 
 const TravelInspiration = () => {
-  const destinations = [
+  const guides = [
     {
+      id: 1,
       image: "/inspiration1.png",
-      label: "TRAVEL INSPIRATION",
-      title: "Travel Beyond Limits",
+      imageAlt: "Travel inspiration for visiting Haridwar during Kumbh 2027",
+      label: "KUMBH 2027",
+      title: "Haridwar Kumbh 2027 Travel Guide",
       description:
-        "Discover amazing places and inspiring journeys for your next adventure.",
-      intro: true,
+        "Plan your Kumbh visit with useful travel information, accommodation tips and things to consider before travelling to Haridwar.",
+      icon: Sparkles,
+      featured: true,
     },
     {
+      id: 2,
       image: "/inspiration2.png",
-      label: "INDIA",
-      title: "Top 10 Places to Visit in India",
+      imageAlt: "Popular temples and sightseeing attractions in Haridwar",
+      label: "SIGHTSEEING",
+      title: "Places to Visit in Haridwar",
+      description:
+        "Explore Har Ki Pauri, Mansa Devi Temple, Chandi Devi Temple and other popular attractions in Haridwar.",
+      icon: Landmark,
     },
     {
+      id: 3,
       image: "/inspiration3.png",
-      label: "HONEYMOON",
-      title: "Best Honeymoon Destinations",
+      imageAlt: "Scenic travel destinations around Rishikesh Uttarakhand",
+      label: "NEARBY DESTINATIONS",
+      title: "Explore Rishikesh & Nearby Places",
+      description:
+        "Discover Rishikesh, Tapovan, Ram Jhula, Laxman Jhula and scenic destinations around Uttarakhand.",
+      icon: Mountain,
     },
     {
+      id: 4,
       image: "/inspiration4.png",
-      label: "WEEKEND",
-      title: "Weekend Getaways from Delhi",
+      imageAlt: "Hotel and accommodation planning for a Haridwar trip",
+      label: "STAY PLANNING",
+      title: "Where to Stay in Haridwar?",
+      description:
+        "Understand different stay options, including hotels, budget rooms, dharamshalas and other accommodation types.",
+      icon: BedDouble,
     },
     {
+      id: 5,
       image: "/inspiration5.png",
-      label: "GOA",
-      title: "Complete Goa Travel Guide",
+      imageAlt: "Travel destinations for weekend trips from Delhi and North India",
+      label: "TRAVEL IDEAS",
+      title: "Weekend Getaways from Delhi",
+      description:
+        "Get inspired by destinations such as Haridwar, Rishikesh, Mussoorie and other places for your next trip.",
+      icon: CalendarDays,
     },
   ];
 
   return (
-    <section className="relative isolate w-full overflow-hidden bg-[#FFFCF8] py-10 sm:py-12 lg:py-16">
-
+    <section
+      id="travel-inspiration"
+      aria-labelledby="travel-inspiration-heading"
+      className="relative isolate w-full overflow-hidden bg-[#FFFCF8] py-12 sm:py-14 lg:py-20"
+    >
       {/* Background Image */}
       <img
         src="/t.png"
         alt=""
         aria-hidden="true"
+        loading="lazy"
+        decoding="async"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
       />
 
       {/* Background Overlay */}
-      <div className="pointer-events-none absolute inset-0 bg-[#FFFCF8]/80" />
+      <div className="pointer-events-none absolute inset-0 bg-[#FFFCF8]/85" />
 
       {/* Decorative Background */}
       <div className="pointer-events-none absolute -right-20 top-0 h-72 w-72 rounded-full bg-orange-200/30 blur-[100px]" />
@@ -53,175 +90,183 @@ const TravelInspiration = () => {
       <div className="relative z-10 mx-auto w-full max-w-[1550px] px-4 sm:px-6 lg:px-8">
 
         {/* HEADER */}
-        <div className="mb-7 flex flex-col gap-4 sm:mb-9 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-8 flex flex-col gap-5 sm:mb-10 lg:flex-row lg:items-end lg:justify-between">
 
-          <div>
-            <div className="mb-2 flex items-center gap-2">
+          <div className="max-w-2xl">
+
+            <div className="mb-3 flex items-center gap-2">
               <span className="h-[3px] w-8 rounded-full bg-[#F97316]" />
 
               <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#EA580C] sm:text-xs">
-                Explore & Discover
+                EXPLORE • PLAN • TRAVEL
               </span>
             </div>
 
-            <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-[#10243E] sm:text-3xl lg:text-[38px]">
-              Travel Inspiration
+            <h2
+              id="travel-inspiration-heading"
+              className="text-2xl font-extrabold leading-tight tracking-tight text-[#10243E] sm:text-3xl lg:text-[40px]"
+            >
+              Travel Guides & Inspiration
               <span className="text-[#F97316]">.</span>
             </h2>
 
-            <p className="mt-2 max-w-lg text-xs leading-5 text-slate-600 sm:text-sm">
-              Discover travel tips, destination guides and inspiring stories
-              to plan your next unforgettable journey.
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+              Planning a trip to Haridwar for Kumbh 2027? Explore
+              destination ideas, popular attractions, nearby places and
+              accommodation tips to make your journey easier with RaahiTrip.
             </p>
+
           </div>
 
-          {/* Desktop CTA */}
+          {/* DESKTOP CTA */}
           <a
-            href="#travel-guides"
+            href="#accommodation-options"
             className="group hidden w-fit shrink-0 items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-5 py-3 text-xs font-bold text-[#10243E] shadow-sm transition-all duration-300 hover:border-[#F97316] hover:bg-[#F97316] hover:text-white sm:inline-flex"
           >
-            Explore Travel Guides
+            Explore Stay Options
 
             <ArrowRight
               size={15}
               className="transition-transform duration-300 group-hover:translate-x-1"
             />
           </a>
+
         </div>
 
-        {/* DESTINATION CARDS */}
+        {/* TRAVEL GUIDE CARDS */}
         <div
-          id="travel-guides"
-          className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 lg:gap-5"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-6 lg:gap-5"
         >
-          {destinations.map((item, index) => (
-            <article
-              key={item.title}
-              className={`
-                group relative isolate
-                h-[190px] overflow-hidden
-                rounded-2xl bg-[#10243E]
-                shadow-[0_8px_25px_-12px_rgba(15,35,60,0.3)]
-                transition-all duration-500
-                hover:-translate-y-1.5
-                hover:shadow-[0_18px_35px_-12px_rgba(15,35,60,0.35)]
-                sm:h-[220px]
-                lg:h-[250px]
-                xl:h-[270px]
-                ${item.intro ? "border border-orange-300/50" : ""}
-              `}
-            >
 
-              {/* Card Image */}
-              <img
-                src={item.image}
-                alt={item.title}
-                loading="lazy"
-                className="
-                  absolute inset-0 h-full w-full
-                  object-cover object-center
-                  transition-transform duration-700
-                  ease-out group-hover:scale-110
-                "
-              />
+          {guides.map((item) => {
+            const Icon = item.icon;
 
-              {/* Dark Gradient */}
-              <div className={`
-                absolute inset-0
-                bg-gradient-to-t
-                ${item.intro
-                  ? "from-[#071B35]/95 via-[#10243E]/45 to-[#10243E]/10"
-                  : "from-[#071B35]/95 via-[#10243E]/30 to-transparent"
-                }
-              `} />
+            return (
+              <article
+                key={item.id}
+                className={`
+                  group relative isolate
+                  min-h-[245px] overflow-hidden
+                  rounded-[20px] bg-[#10243E]
+                  shadow-[0_8px_25px_-12px_rgba(15,35,60,0.3)]
+                  transition-all duration-500
+                  hover:-translate-y-1.5
+                  hover:shadow-[0_18px_35px_-12px_rgba(15,35,60,0.35)]
+                  sm:min-h-[260px]
+                  lg:col-span-2
+                  ${item.featured ? "sm:col-span-2 lg:col-span-3 lg:min-h-[290px]" : "lg:min-h-[290px]"}
+                `}
+              >
 
-              {/* Hover Overlay */}
-              <div className="absolute inset-0 bg-orange-500/0 transition-colors duration-500 group-hover:bg-orange-500/10" />
+                {/* CARD IMAGE */}
+                <img
+                  src={item.image}
+                  alt={item.imageAlt}
+                  loading="lazy"
+                  decoding="async"
+                  className="
+                    absolute inset-0 h-full w-full
+                    object-cover object-center
+                    transition-transform duration-700
+                    ease-out group-hover:scale-110
+                  "
+                />
 
-              {/* Category Badge */}
-              <div className="absolute left-3 top-3 z-10 sm:left-4 sm:top-4">
-                <span className="
-                  inline-flex items-center
-                  rounded-full border border-white/30
-                  bg-white/95 px-2.5 py-1
-                  text-[7px] font-extrabold
-                  tracking-[0.12em] text-[#10243E]
-                  shadow-sm backdrop-blur-md
-                  sm:px-3 sm:text-[9px]
-                ">
-                  {item.label}
-                </span>
-              </div>
+                {/* DARK GRADIENT */}
+                <div
+                  className={`
+                    absolute inset-0
+                    bg-gradient-to-t
+                    ${
+                      item.featured
+                        ? "from-[#071B35]/95 via-[#10243E]/50 to-[#10243E]/10"
+                        : "from-[#071B35]/95 via-[#10243E]/35 to-transparent"
+                    }
+                  `}
+                />
 
-              {/* Intro Icon */}
-              {item.intro && (
-                <div className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md sm:right-4 sm:top-4">
-                  <Compass size={16} />
+                {/* HOVER OVERLAY */}
+                <div className="absolute inset-0 bg-orange-500/0 transition-colors duration-500 group-hover:bg-orange-500/10" />
+
+                {/* CATEGORY BADGE */}
+                <div className="absolute left-3 top-3 z-10 sm:left-4 sm:top-4">
+                  <span className="
+                    inline-flex items-center gap-1.5
+                    rounded-full border border-white/30
+                    bg-white/95 px-3 py-1.5
+                    text-[8px] font-extrabold
+                    tracking-[0.12em] text-[#10243E]
+                    shadow-sm backdrop-blur-md
+                    sm:text-[9px]
+                  ">
+                    <Sparkles size={11} className="text-[#F97316]" />
+                    {item.label}
+                  </span>
                 </div>
-              )}
 
-              {/* Card Content */}
-              <div className="absolute bottom-0 left-0 right-0 z-10 p-3 sm:p-4 lg:p-4">
+                {/* ICON */}
+                <div className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md sm:right-4 sm:top-4">
+                  <Icon size={17} />
+                </div>
 
-                {item.intro ? (
-                  <>
-                    <div className="mb-2 flex items-center gap-1.5 text-orange-300">
-                      <Sparkles size={12} />
+                {/* CARD CONTENT */}
+                <div className="absolute bottom-0 left-0 right-0 z-10 p-4 sm:p-5">
 
-                      <span className="text-[8px] font-bold uppercase tracking-wider sm:text-[9px]">
-                        Find Your Next Adventure
-                      </span>
-                    </div>
+                  <div className="mb-2 flex items-center gap-1.5 text-orange-300">
+                    <MapPin size={12} />
 
-                    <h3 className="max-w-[220px] text-base font-extrabold leading-tight text-white sm:text-lg lg:text-xl">
-                      {item.title}
-                    </h3>
+                    <span className="text-[8px] font-bold uppercase tracking-wider sm:text-[9px]">
+                      {item.featured
+                        ? "Plan Your Haridwar Visit"
+                        : "Travel with RaahiTrip"}
+                    </span>
+                  </div>
 
-                    <p className="mt-1.5 max-w-[240px] text-[9px] leading-[1.5] text-white/80 sm:text-[11px] sm:leading-5">
-                      {item.description}
-                    </p>
+                  <h3
+                    className={`
+                      max-w-[360px] font-extrabold leading-tight text-white
+                      ${
+                        item.featured
+                          ? "text-lg sm:text-xl lg:text-2xl"
+                          : "text-base sm:text-lg"
+                      }
+                    `}
+                  >
+                    {item.title}
+                  </h3>
 
-                    <div className="mt-3 inline-flex items-center gap-1.5 text-[9px] font-bold text-orange-300 sm:text-[10px]">
-                      Explore Stories
+                  <p className="mt-2 max-w-[420px] text-[10px] leading-[1.7] text-white/80 sm:text-xs sm:leading-5">
+                    {item.description}
+                  </p>
 
-                      <ArrowRight
-                        size={13}
-                        className="transition-transform duration-300 group-hover:translate-x-1"
-                      />
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <h3 className="text-xs font-extrabold leading-[1.4] text-white sm:text-sm lg:text-base">
-                      {item.title}
-                    </h3>
+                  {/* BOTTOM ACCENT */}
+                  <div className="mt-3 flex items-center gap-2">
+                    <span className="h-[3px] w-7 rounded-full bg-[#F97316] transition-all duration-500 group-hover:w-12" />
 
-                    <div className="mt-2.5 flex items-center gap-2">
-                      <span className="h-[3px] w-6 rounded-full bg-[#F97316] transition-all duration-500 group-hover:w-12" />
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-orange-200 sm:text-[10px]">
+                      Travel Inspiration
+                    </span>
+                  </div>
 
-                      <span className="text-[8px] font-semibold uppercase tracking-wider text-white/70 sm:text-[9px]">
-                        Explore Guide
-                      </span>
-                    </div>
-                  </>
-                )}
-              </div>
+                </div>
 
-              {/* Bottom Accent */}
-              <div className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#F97316] transition-all duration-500 group-hover:w-full" />
+                {/* BOTTOM HOVER ACCENT */}
+                <div className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#F97316] transition-all duration-500 group-hover:w-full" />
 
-            </article>
-          ))}
+              </article>
+            );
+          })}
+
         </div>
 
         {/* MOBILE CTA */}
         <a
-          href="#travel-guides"
+          href="#accommodation-options"
           className="
-            group mt-6 flex w-full
+            group mt-7 flex w-full
             items-center justify-center gap-2
             rounded-full border border-[#E2E8F0]
-            bg-white py-3
+            bg-white py-3.5
             text-xs font-bold text-[#10243E]
             shadow-sm transition-all duration-300
             hover:border-[#F97316]
@@ -229,7 +274,7 @@ const TravelInspiration = () => {
             sm:hidden
           "
         >
-          Explore Travel Guides
+          Explore Stay Options
 
           <ArrowRight
             size={15}

@@ -31,10 +31,10 @@ const Footer = () => {
   ];
 
   const destinations = [
-    "Goa",
+    "Haridwar",
     "Manali",
     "Kashmir",
-    "Rajasthan",
+    "Ayodhya",
     "Kerala",
     "Himachal Pradesh",
   ];
@@ -49,7 +49,7 @@ const Footer = () => {
   const socialLinks = [
     {
       icon: FaInstagram,
-      href: "#",
+      href: "https://www.instagram.com/nexvaratechnologies?cnvx=ejkzbDk4bXE3NzUz",
       label: "Instagram",
       color: "text-[#E4405F]",
       border: "border-[#E4405F]/40 hover:border-[#E4405F]",
@@ -57,7 +57,7 @@ const Footer = () => {
     },
     {
       icon: FaFacebookF,
-      href: "#",
+      href: "https://www.facebook.com/profile.php?id=61592583205709&_rdr",
       label: "Facebook",
       color: "text-[#1877F2]",
       border: "border-[#1877F2]/40 hover:border-[#1877F2]",
@@ -65,7 +65,7 @@ const Footer = () => {
     },
     {
       icon: FaWhatsapp,
-      href: "https://wa.me/919876543210",
+      href: "https://wa.me/918840757589",
       label: "WhatsApp",
       color: "text-[#25D366]",
       border: "border-[#25D366]/40 hover:border-[#25D366]",
@@ -73,7 +73,7 @@ const Footer = () => {
     },
     {
       icon: FaYoutube,
-      href: "#",
+      href: "https://www.youtube.com/@NexvaraTechnologies",
       label: "YouTube",
       color: "text-[#FF0000]",
       border: "border-[#FF0000]/40 hover:border-[#FF0000]",
@@ -89,7 +89,7 @@ const Footer = () => {
         <div className="absolute -bottom-28 -left-24 h-64 w-64 rounded-full bg-orange-500/[0.07] blur-[80px]" />
 
         <img
-          src="/footer-bg.png"
+          src="/RaahiTrip_Full_logo.png"
           alt=""
           className="absolute bottom-0 right-0 h-44 w-64 object-cover opacity-[0.05]"
         />
@@ -305,12 +305,12 @@ const Footer = () => {
                 </span>
 
                 <span className="text-[12px] leading-5 text-blue-100/80 transition group-hover:text-orange-300 md:text-[13px]">
-                  +91 98765 43210
+                  +91 88407 57589
                 </span>
               </a>
 
               <a
-                href="mailto:hello@raahitrip.com"
+                href="mailto:info@raahitrip.com"
                 className="group col-span-2 flex min-w-0 items-center gap-2.5 md:gap-3"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-400 transition duration-300 group-hover:bg-orange-500 group-hover:text-white md:h-9 md:w-9">
@@ -318,7 +318,7 @@ const Footer = () => {
                 </span>
 
                 <span className="break-all text-[13px] text-blue-100/80 transition group-hover:text-orange-300">
-                  hello@raahitrip.com
+                  info@raahitrip.com
                 </span>
               </a>
             </div>
