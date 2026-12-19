@@ -27,7 +27,47 @@ import RoomManagement from "./RoomManagement";
 
 const VendorDashboard = () => {
       const navigate = useNavigate();
+const DEMO_VENDOR = {
+  email: "vendor@raahitrip.com",
+  password: "Vendor@123",
+};
+const handleLogin = async (e) => {
+  e.preventDefault();
 
+  // Demo Vendor Login
+  if (
+    email.trim().toLowerCase() === DEMO_VENDOR.email &&
+    password === DEMO_VENDOR.password
+  ) {
+    dispatch(
+      setCredentials({
+        user: {
+          id: "demo-vendor-001",
+          name: "Hotel Partner",
+          email: DEMO_VENDOR.email,
+          role: "Vendor",
+          roles: ["Vendor"],
+        },
+        token: "demo-vendor-access-token",
+      })
+    );
+
+    navigate("/vendor/dashboard", { replace: true });
+    return;
+  }
+
+  // Existing API Login
+  try {
+    const result = await login({
+      email,
+      password,
+    }).unwrap();
+
+    handleSuccessfulLogin(result);
+  } catch (error) {
+    setError(getErrorMessage(error));
+  }
+};
   const handleLogout = () => {
     // Authentication token clear karo
     localStorage.removeItem("accessToken");
