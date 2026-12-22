@@ -1,89 +1,74 @@
 
 import {
-    ArrowRight,
-    ArrowUpRight,
-    BedDouble,
-    Bell,
-    CalendarCheck,
-    CheckCircle2,
-    Clock,
-    Hotel,
-    IndianRupee,
-    LayoutDashboard,
-    LogOut,
-    Menu,
-    Settings,
-    Star,
-    TrendingDown,
-    TrendingUp,
-    Users,
-    X,
+  ArrowRight,
+  ArrowUpRight,
+  BedDouble,
+  Bell,
+  CalendarCheck,
+  CheckCircle2,
+  Clock,
+  Hotel,
+  IndianRupee,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  Star,
+  TrendingDown,
+  TrendingUp,
+  Users,
+  X,
 } from "lucide-react";
+
 import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+
+import { logout } from "../../features/auth/authSlice";
+
 import BookingManagement from "./BookingManagement";
 import CustomerManagement from "./CustomerManagement";
 import RoomManagement from "./RoomManagement";
 
 const VendorDashboard = () => {
-      const navigate = useNavigate();
-const DEMO_VENDOR = {
-  email: "vendor@raahitrip.com",
-  password: "Vendor@123",
-};
-const handleLogin = async (e) => {
-  e.preventDefault();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
 
-  // Demo Vendor Login
-  if (
-    email.trim().toLowerCase() === DEMO_VENDOR.email &&
-    password === DEMO_VENDOR.password
-  ) {
-    dispatch(
-      setCredentials({
-        user: {
-          id: "demo-vendor-001",
-          name: "Hotel Partner",
-          email: DEMO_VENDOR.email,
-          role: "Vendor",
-          roles: ["Vendor"],
-        },
-        token: "demo-vendor-access-token",
-      })
-    );
-
-    navigate("/vendor/dashboard", { replace: true });
-    return;
-  }
-
-  // Existing API Login
-  try {
-    const result = await login({
-      email,
-      password,
-    }).unwrap();
-
-    handleSuccessfulLogin(result);
-  } catch (error) {
-    setError(getErrorMessage(error));
-  }
-};
-  const handleLogout = () => {
-    // Authentication token clear karo
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-
-    // Agar sessionStorage mein token hai
-    sessionStorage.removeItem("accessToken");
-    sessionStorage.removeItem("refreshToken");
-
-    // Home page par redirect
-    navigate("/", { replace: true });
-  };
+  const user = useSelector((state) => state.auth.user);
 
   const [activeMenu, setActiveMenu] = useState("Dashboard");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [period, setPeriod] = useState("Daily");
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  // Dynamic vendor details
+  const vendorName =
+    user?.firstName ||
+    user?.name ||
+    user?.fullName ||
+    "Hotel Partner";
+
+  const vendorEmail = user?.email || "Vendor Account";
+
+  // Logout Function
+  const handleLogout = () => {
+    // Clear Redux authentication state
+    dispatch(logout());
+
+    // Clear old/legacy authentication keys
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+
+    sessionStorage.removeItem("accessToken");
+    sessionStorage.removeItem("refreshToken");
+
+    // Close modal and mobile sidebar
+    setShowLogoutConfirm(false);
+    setMobileOpen(false);
+
+    // Redirect to Home
+    navigate("/", { replace: true });
+  };
 
   // Demo data: Replace with API response when backend is connected.
   const dashboardData = {
@@ -255,18 +240,20 @@ const handleLogin = async (e) => {
     ...currentData.chart.map((item) => item.value)
   );
 
+  // Sidebar Component
   const Sidebar = () => (
     <div className="flex h-full flex-col bg-white">
       <div className="flex h-18 items-center justify-between border-b border-slate-100 px-1">
-      <img
-  src="/RaahiTrip_Full_logo.png"
-  alt="RaahiTrip"
-  className="h-[95px] w-[350px] object-contain object-left"
-/>
+        <img
+          src="/RaahiTrip_Full_logo.png"
+          alt="RaahiTrip"
+          className="h-[95px] w-[350px] object-contain object-left"
+        />
 
         <button
           onClick={() => setMobileOpen(false)}
           className="rounded-lg p-2 text-[#061F48] hover:bg-slate-100 lg:hidden"
+          aria-label="Close sidebar"
         >
           <X size={21} />
         </button>
@@ -294,39 +281,48 @@ const handleLogin = async (e) => {
               >
                 <Icon size={19} />
                 {item.name}
-                {active && <ArrowRight size={16} className="ml-auto" />}
+
+                {active && (
+                  <ArrowRight size={16} className="ml-auto" />
+                )}
               </button>
             );
           })}
         </div>
       </div>
 
+      {/* Vendor Profile and Logout */}
       <div className="mt-auto border-t border-slate-100 p-4">
         <div className="mb-4 flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100 text-[#FD8502]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-[#FD8502]">
             <Hotel size={20} />
           </div>
+
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-[#061F48]">
-              Vendor Account
+              {vendorName}
             </p>
-            <p className="text-xs text-slate-500">Hotel Partner</p>
+
+            <p className="truncate text-xs text-slate-500">
+              {vendorEmail}
+            </p>
           </div>
         </div>
 
-   <button
-  onClick={handleLogout}
-  className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#061F48] transition hover:bg-red-50 hover:text-red-600"
->
-  <LogOut size={19} />
-  Logout
-</button>
+        <button
+          onClick={() => setShowLogoutConfirm(true)}
+          className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#061F48] transition hover:bg-red-50 hover:text-red-600"
+        >
+          <LogOut size={19} />
+          Logout
+        </button>
       </div>
     </div>
   );
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans text-[#061F48]">
+
       {/* Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-slate-200 lg:block">
         <Sidebar />
@@ -339,6 +335,7 @@ const handleLogin = async (e) => {
             className="absolute inset-0 bg-[#061F48]/40"
             onClick={() => setMobileOpen(false)}
           />
+
           <div className="absolute inset-y-0 left-0 w-72 shadow-xl">
             <Sidebar />
           </div>
@@ -347,12 +344,14 @@ const handleLogin = async (e) => {
 
       {/* Main Content */}
       <main className="min-h-screen lg:ml-64">
+
         {/* Topbar */}
         <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
               className="rounded-lg p-2 hover:bg-orange-50 lg:hidden"
+              aria-label="Open sidebar"
             >
               <Menu size={23} />
             </button>
@@ -361,6 +360,7 @@ const handleLogin = async (e) => {
               <h2 className="text-lg font-bold text-[#061F48]">
                 {activeMenu}
               </h2>
+
               <p className="hidden text-xs text-slate-500 sm:block">
                 Manage your hotel business
               </p>
@@ -368,7 +368,10 @@ const handleLogin = async (e) => {
           </div>
 
           <div className="flex items-center gap-3">
-            <button className="relative rounded-xl border border-slate-200 p-2.5 text-[#061F48] hover:border-[#FD8502] hover:text-[#FD8502]">
+            <button
+              className="relative rounded-xl border border-slate-200 p-2.5 text-[#061F48] hover:border-[#FD8502] hover:text-[#FD8502]"
+              aria-label="Notifications"
+            >
               <Bell size={19} />
               <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#FD8502]" />
             </button>
@@ -376,40 +379,57 @@ const handleLogin = async (e) => {
             <div className="hidden items-center gap-3 border-l border-slate-200 pl-4 sm:flex">
               <div className="text-right">
                 <p className="text-sm font-bold text-[#061F48]">
-                  Hotel Partner
+                  {vendorName}
                 </p>
-                <p className="text-xs text-slate-500">Vendor</p>
+
+                <p className="text-xs text-slate-500">
+                  Vendor
+                </p>
               </div>
+
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100 font-bold text-[#FD8502]">
-                HP
+                {vendorName
+                  .split(" ")
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase())
+                  .join("") || "HP"}
               </div>
             </div>
           </div>
         </header>
 
-      {activeMenu === "Bookings" ? (
-  <div className="p-4 sm:p-6 lg:p-8">
-    <BookingManagement />
-  </div>
-) : activeMenu === "Rooms" ? (
-  <div className="p-4 sm:p-6 lg:p-8">
-    <RoomManagement />
-  </div>
-) : activeMenu === "Customers" ? (
-  <div className="p-4 sm:p-6 lg:p-8">
-    <CustomerManagement />
-  </div>
-) : activeMenu === "Dashboard" ? (
+        {/* Bookings Section */}
+        {activeMenu === "Bookings" ? (
+          <div className="p-4 sm:p-6 lg:p-8">
+            <BookingManagement />
+          </div>
+
+        ) : activeMenu === "Rooms" ? (
+          <div className="p-4 sm:p-6 lg:p-8">
+            <RoomManagement />
+          </div>
+
+        ) : activeMenu === "Customers" ? (
+          <div className="p-4 sm:p-6 lg:p-8">
+            <CustomerManagement />
+          </div>
+
+        ) : activeMenu === "Dashboard" ? (
+
           <div className="space-y-7 p-4 sm:p-6 lg:p-8">
+
             {/* Welcome and Period Switch */}
             <section className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
               <div>
                 <p className="mb-1 text-sm font-medium text-slate-500">
                   {today}
                 </p>
+
                 <h1 className="text-2xl font-extrabold text-[#061F48] sm:text-3xl">
-                  Welcome Back, Vendor!
+                  Welcome Back, {vendorName}!
                 </h1>
+
                 <p className="mt-2 text-sm text-slate-500">
                   Here's what's happening with your hotel.
                 </p>
@@ -447,11 +467,13 @@ const handleLogin = async (e) => {
             {/* Selected Period Label */}
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-[#FD8502]" />
+
               <p className="text-sm font-semibold text-[#061F48]">
                 {period === "Daily"
                   ? "Today's Performance"
                   : "This Month's Performance"}
               </p>
+
               <span className="text-xs text-slate-400">
                 ({period === "Daily" ? "Daily overview" : "Monthly overview"})
               </span>
@@ -478,6 +500,7 @@ const handleLogin = async (e) => {
                         ) : (
                           <TrendingUp size={13} />
                         )}
+
                         {stat.change}
                       </span>
                     </div>
@@ -500,6 +523,7 @@ const handleLogin = async (e) => {
 
             {/* Booking Chart and Quick Actions */}
             <section className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+
               {/* Chart */}
               <div className="rounded-2xl border border-slate-200 bg-white p-6 xl:col-span-2">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -507,6 +531,7 @@ const handleLogin = async (e) => {
                     <h3 className="text-lg font-bold text-[#061F48]">
                       {currentData.chartTitle}
                     </h3>
+
                     <p className="mt-1 text-sm text-slate-500">
                       {currentData.chartSubtitle}
                     </p>
@@ -552,6 +577,7 @@ const handleLogin = async (e) => {
                 <h3 className="text-lg font-bold text-[#061F48]">
                   Quick Actions
                 </h3>
+
                 <p className="mt-1 text-sm text-slate-500">
                   Manage your hotel easily
                 </p>
@@ -563,10 +589,12 @@ const handleLogin = async (e) => {
                   >
                     <div className="flex items-center gap-3">
                       <CalendarCheck className="text-[#FD8502]" size={20} />
+
                       <span className="text-sm font-semibold text-[#061F48]">
                         Manage Bookings
                       </span>
                     </div>
+
                     <ArrowUpRight size={18} />
                   </button>
 
@@ -576,10 +604,12 @@ const handleLogin = async (e) => {
                   >
                     <div className="flex items-center gap-3">
                       <BedDouble className="text-[#FD8502]" size={20} />
+
                       <span className="text-sm font-semibold text-[#061F48]">
                         Manage Rooms
                       </span>
                     </div>
+
                     <ArrowUpRight size={18} />
                   </button>
 
@@ -589,10 +619,12 @@ const handleLogin = async (e) => {
                   >
                     <div className="flex items-center gap-3">
                       <Users className="text-[#FD8502]" size={20} />
+
                       <span className="text-sm font-semibold text-[#061F48]">
                         View Customers
                       </span>
                     </div>
+
                     <ArrowUpRight size={18} />
                   </button>
                 </div>
@@ -601,12 +633,14 @@ const handleLogin = async (e) => {
 
             {/* Room Overview */}
             <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+
               <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-2">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-lg font-bold text-[#061F48]">
                       Room Booking Overview
                     </h3>
+
                     <p className="mt-1 text-sm text-slate-500">
                       {period === "Daily"
                         ? "Today's room booking status"
@@ -626,6 +660,7 @@ const handleLogin = async (e) => {
                     <span className="font-semibold text-[#061F48]">
                       Total Rooms Booked
                     </span>
+
                     <span className="font-bold text-[#061F48]">
                       {currentData.roomsBooked} / {currentData.totalRooms}
                     </span>
@@ -649,6 +684,7 @@ const handleLogin = async (e) => {
                       <p className="text-xs font-medium text-slate-500">
                         Booked Rooms
                       </p>
+
                       <p className="mt-1 text-2xl font-extrabold text-[#FD8502]">
                         {currentData.roomsBooked}
                       </p>
@@ -658,6 +694,7 @@ const handleLogin = async (e) => {
                       <p className="text-xs font-medium text-slate-500">
                         Available Rooms
                       </p>
+
                       <p className="mt-1 text-2xl font-extrabold text-[#061F48]">
                         {currentData.availableRooms}
                       </p>
@@ -671,6 +708,7 @@ const handleLogin = async (e) => {
                 <h3 className="text-lg font-bold text-[#061F48]">
                   Booking Status
                 </h3>
+
                 <p className="mt-1 text-sm text-slate-500">
                   {period} booking summary
                 </p>
@@ -681,10 +719,12 @@ const handleLogin = async (e) => {
                       <span className="font-medium text-slate-600">
                         Confirmed
                       </span>
+
                       <span className="font-bold text-[#061F48]">
                         {currentData.confirmedBookings}
                       </span>
                     </div>
+
                     <div className="h-2 rounded-full bg-slate-100">
                       <div
                         className="h-2 rounded-full bg-green-500"
@@ -704,10 +744,12 @@ const handleLogin = async (e) => {
                       <span className="font-medium text-slate-600">
                         Pending
                       </span>
+
                       <span className="font-bold text-[#061F48]">
                         {currentData.pendingBookings}
                       </span>
                     </div>
+
                     <div className="h-2 rounded-full bg-slate-100">
                       <div
                         className="h-2 rounded-full bg-[#FD8502]"
@@ -727,10 +769,12 @@ const handleLogin = async (e) => {
                       <span className="font-medium text-slate-600">
                         Cancelled
                       </span>
+
                       <span className="font-bold text-[#061F48]">
                         {currentData.cancelledBookings}
                       </span>
                     </div>
+
                     <div className="h-2 rounded-full bg-slate-100">
                       <div
                         className="h-2 rounded-full bg-red-400"
@@ -755,6 +799,7 @@ const handleLogin = async (e) => {
                   <h3 className="text-lg font-bold text-[#061F48]">
                     Recent Bookings
                   </h3>
+
                   <p className="mt-1 text-sm text-slate-500">
                     Latest customer reservations
                   </p>
@@ -804,6 +849,7 @@ const handleLogin = async (e) => {
                             <Clock size={13} className="text-[#FD8502]" />
                             {booking.checkIn}
                           </div>
+
                           <div className="mt-1 pl-4">
                             {booking.checkOut}
                           </div>
@@ -826,6 +872,7 @@ const handleLogin = async (e) => {
                             {booking.status === "Confirmed" && (
                               <CheckCircle2 size={13} />
                             )}
+
                             {booking.status}
                           </span>
                         </td>
@@ -836,17 +883,14 @@ const handleLogin = async (e) => {
               </div>
             </section>
           </div>
+
         ) : (
+
+          /* Settings Section */
           <div className="p-4 sm:p-6 lg:p-8">
             <div className="rounded-2xl border border-slate-200 bg-white p-8">
               <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-[#FD8502]">
-                {activeMenu === "Rooms" ? (
-                  <BedDouble size={27} />
-                ) : activeMenu === "Customers" ? (
-                  <Users size={27} />
-                ) : (
-                  <Settings size={27} />
-                )}
+                <Settings size={27} />
               </div>
 
               <h2 className="text-xl font-bold text-[#061F48]">
@@ -864,6 +908,48 @@ const handleLogin = async (e) => {
           </div>
         )}
       </main>
+
+      {/* Logout Confirmation Modal */}
+      {showLogoutConfirm && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#061F48]/50 p-4 backdrop-blur-sm"
+          onClick={() => setShowLogoutConfirm(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-600">
+              <LogOut size={26} />
+            </div>
+
+            <h3 className="mt-5 text-center text-xl font-extrabold text-[#061F48]">
+              Confirm Logout
+            </h3>
+
+            <p className="mt-2 text-center text-sm leading-6 text-slate-500">
+              Are you sure you want to logout from your RaahiTrip Vendor
+              account?
+            </p>
+
+            <div className="mt-7 flex gap-3">
+              <button
+                onClick={() => setShowLogoutConfirm(false)}
+                className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-[#061F48] transition hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                onClick={handleLogout}
+                className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-red-700"
+              >
+                Yes, Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

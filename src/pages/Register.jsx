@@ -1,3 +1,4 @@
+
 import { GoogleLogin } from "@react-oauth/google";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 
 import {
+  AccountType,
   useCompleteRegistrationMutation,
   useStartEmailRegistrationMutation,
   useStartExternalRegistrationMutation,
@@ -64,13 +66,63 @@ const Register = () => {
     { isLoading: isGoogleRegistering },
   ] = useStartExternalRegistrationMutation();
 
+  // COMMON ERROR HANDLER
+
+  const getErrorMessage = (error, fallback) => {
+    return (
+      error?.data?.detail ||
+      error?.data?.message ||
+      error?.data?.title ||
+      error?.message ||
+      fallback
+    );
+  };
+
+  // COMMON SUCCESSFUL REGISTRATION HANDLER
+  // Both Email and Google registration use this function.
+
+  const handleSuccessfulRegistration = (response) => {
+    const result = response?.data ?? response;
+
+    const accessToken = result?.accessToken || result?.token;
+
+    const registeredUser = result?.user || result?.userDetails;
+
+    if (!accessToken || !registeredUser) {
+      console.error("Registration response:", result);
+
+      throw new Error(
+        "Account created, but authentication token or user details were not received."
+      );
+    }
+
+    // Save user and token using existing Redux auth pattern.
+    dispatch(
+      setCredentials({
+        user: registeredUser,
+        token: accessToken,
+      })
+    );
+
+    localStorage.removeItem("regToken");
+
+    setSuccessMsg("Your Customer account has been created successfully!");
+
+    // This registration process is exclusively for Customers.
+    navigate("/customer/dashboard", {
+      replace: true,
+    });
+  };
+
   // COMMON INPUT HANDLERS
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
 
     setErrorMsg("");
   };
@@ -100,6 +152,9 @@ const Register = () => {
       const result = await startExternalRegistration({
         provider: 1,
         token: credentialResponse.credential,
+
+        // Registration through this page is Customer only.
+        accountType: AccountType.Customer,
       }).unwrap();
 
       if (!result?.registrationToken) {
@@ -120,24 +175,19 @@ const Register = () => {
       setSocialRegistration(true);
 
       setSuccessMsg(
-        "Google verified successfully! Please complete your profile."
+        "Google verified successfully! Please complete your Customer profile."
       );
     } catch (error) {
       console.error("Google Registration Error:", error);
-
-      const message =
-        error?.data?.detail ||
-        error?.data?.message ||
-        error?.data?.title ||
-        error?.message ||
-        "Google registration failed.";
 
       if (error?.status === 409) {
         setErrorMsg(
           "This Google account is already registered. Please login instead."
         );
       } else {
-        setErrorMsg(message);
+        setErrorMsg(
+          getErrorMessage(error, "Google registration failed.")
+        );
       }
     }
   };
@@ -154,9 +204,7 @@ const Register = () => {
       return setErrorMsg("Please enter your first name.");
     }
 
-    if (!socialForm.lastName.trim()) {
-      return setErrorMsg("Please enter your last name.");
-    }
+    // Last name is optional.
 
     if (!socialForm.acceptTerms) {
       return setErrorMsg(
@@ -169,36 +217,24 @@ const Register = () => {
         registrationToken: regToken,
         firstName: socialForm.firstName.trim(),
         lastName: socialForm.lastName.trim(),
+
+        // Customer only.
+        accountType: AccountType.Customer,
+
         acceptTerms: true,
       };
 
       const result = await completeRegistration(payload).unwrap();
 
-      if (!result?.accessToken || !result?.user) {
-        throw new Error(
-          "Registration succeeded but authentication response is incomplete."
-        );
-      }
-
-      dispatch(
-        setCredentials({
-          user: result.user,
-          token: result.accessToken,
-        })
-      );
-
-      setSuccessMsg("Google account created successfully!");
-
-      navigate("/", { replace: true });
+      handleSuccessfulRegistration(result);
     } catch (error) {
       console.error("Google Complete Registration Error:", error);
 
       setErrorMsg(
-        error?.data?.detail ||
-          error?.data?.message ||
-          error?.data?.title ||
-          error?.message ||
+        getErrorMessage(
+          error,
           "Google registration could not be completed."
+        )
       );
     }
   };
@@ -211,25 +247,33 @@ const Register = () => {
     setErrorMsg("");
     setSuccessMsg("");
 
-    if (!formData.email || !/^\S+@\S+\.\S+$/.test(formData.email)) {
+    const normalizedEmail = formData.email.trim().toLowerCase();
+
+    if (!normalizedEmail || !/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
       return setErrorMsg("Please enter a valid email address.");
     }
 
     try {
       await startEmail({
-        email: formData.email,
+        email: normalizedEmail,
+
+        // Customer only.
+        accountType: AccountType.Customer,
       }).unwrap();
+
+      setFormData((prev) => ({
+        ...prev,
+        email: normalizedEmail,
+      }));
 
       setStep(2);
 
       setSuccessMsg(
         "OTP sent to your email! Please check your inbox."
       );
-    } catch (err) {
+    } catch (error) {
       setErrorMsg(
-        err?.data?.detail ||
-          err?.data?.title ||
-          "Failed to send OTP."
+        getErrorMessage(error, "Failed to send OTP.")
       );
     }
   };
@@ -247,26 +291,32 @@ const Register = () => {
     }
 
     try {
-      const res = await verifyOtp({
-        email: formData.email,
+      const result = await verifyOtp({
+        email: formData.email.trim().toLowerCase(),
         otp,
       }).unwrap();
 
-      if (res.registrationToken) {
-        setRegToken(res.registrationToken);
-        localStorage.setItem("regToken", res.registrationToken);
+      if (!result?.registrationToken) {
+        throw new Error(
+          "Registration token was not received after OTP verification."
+        );
       }
+
+      setRegToken(result.registrationToken);
+
+      localStorage.setItem(
+        "regToken",
+        result.registrationToken
+      );
 
       setStep(3);
 
       setSuccessMsg(
         "Email verified! Please set your password."
       );
-    } catch (err) {
+    } catch (error) {
       setErrorMsg(
-        err?.data?.detail ||
-          err?.data?.title ||
-          "Invalid OTP. Please check."
+        getErrorMessage(error, "Invalid OTP. Please check.")
       );
     }
   };
@@ -289,6 +339,9 @@ const Register = () => {
       return setErrorMsg("Passwords do not match.");
     }
 
+    // Generate a default first and last name from email.
+    // Last name is optional.
+
     let emailPrefix = formData.email.split("@")[0];
 
     emailPrefix = emailPrefix.replace(/[^a-zA-Z.\- ]/g, "");
@@ -297,22 +350,25 @@ const Register = () => {
       emailPrefix = "user.account";
     }
 
-    const nameParts = emailPrefix.split(/[._-]/).filter(Boolean);
+    const nameParts = emailPrefix
+      .split(/[._-]/)
+      .filter(Boolean);
 
     let autoFirstName = nameParts[0] || "User";
 
     let autoLastName =
       nameParts.length > 1
         ? nameParts.slice(1).join(" ")
-        : "Account";
+        : "";
 
     autoFirstName =
       autoFirstName.charAt(0).toUpperCase() +
       autoFirstName.slice(1).toLowerCase();
 
-    autoLastName =
-      autoLastName.charAt(0).toUpperCase() +
-      autoLastName.slice(1).toLowerCase();
+    autoLastName = autoLastName
+      ? autoLastName.charAt(0).toUpperCase() +
+        autoLastName.slice(1).toLowerCase()
+      : "";
 
     autoFirstName = autoFirstName.substring(0, 50);
     autoLastName = autoLastName.substring(0, 50);
@@ -327,6 +383,9 @@ const Register = () => {
       password: formData.password,
       confirmPassword: formData.confirmPassword,
 
+      // Customer only.
+      accountType: AccountType.Customer,
+
       acceptTerms: true,
       phoneNumber: null,
       dateOfBirth: null,
@@ -334,20 +393,18 @@ const Register = () => {
     };
 
     try {
-      await completeRegistration(payload).unwrap();
+      const result = await completeRegistration(payload).unwrap();
 
-      localStorage.removeItem("regToken");
-
-      alert("Account created successfully! Please login.");
-
-      navigate("/login");
-    } catch (err) {
-      console.error("Complete Registration Error:", err);
+      // Automatically authenticate Customer after registration.
+      handleSuccessfulRegistration(result);
+    } catch (error) {
+      console.error("Complete Registration Error:", error);
 
       setErrorMsg(
-        err?.data?.detail ||
-          err?.data?.title ||
+        getErrorMessage(
+          error,
           "Registration failed. Please check your details."
+        )
       );
     }
   };
@@ -356,9 +413,10 @@ const Register = () => {
     <main className="raahi-register-page raahi-auth-page relative flex h-[100dvh] min-h-[100dvh] items-center justify-center overflow-hidden px-3 py-3 font-[Poppins] sm:px-5 sm:py-4 lg:px-8 lg:py-5">
       <div className="raahi-register-card raahi-auth-shell relative z-10 w-full max-w-[560px] overflow-y-auto rounded-[28px] border border-white/70 bg-white/95 shadow-[0_28px_90px_-35px_rgba(10,30,25,0.55)] backdrop-blur-xl sm:rounded-[30px]">
 
-        {/* REGISTRATION CARD */}
         <section className="raahi-auth-form flex items-center justify-center px-5 py-6 sm:px-9 sm:py-7 lg:px-10 lg:py-7">
           <div className="w-full max-w-[490px]">
+
+            {/* HEADER */}
 
             <header className="mb-8 flex items-center justify-between gap-4">
               <Link to="/" className="inline-flex items-center gap-2.5">
@@ -382,6 +440,8 @@ const Register = () => {
               </p>
             </header>
 
+            {/* TITLE */}
+
             <div className="mb-6">
               <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#f5f1e9] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#b66b3c]">
                 <Sparkles size={13} />
@@ -401,7 +461,7 @@ const Register = () => {
 
               <p className="mt-3 max-w-sm text-sm leading-6 text-[#7b8982]">
                 {socialRegistration
-                  ? "Your Google account is verified. Complete your profile to get going."
+                  ? "Your Google account is verified. Complete your Customer profile to get going."
                   : step === 1
                   ? "Join RaahiTrip and make every stay part of a great story."
                   : step === 2
@@ -411,6 +471,7 @@ const Register = () => {
             </div>
 
             {/* PROGRESS INDICATOR */}
+
             {!socialRegistration && (
               <div className="mb-6 flex items-center gap-3">
                 {[
@@ -461,6 +522,7 @@ const Register = () => {
             )}
 
             {/* ERROR MESSAGE */}
+
             {errorMsg && (
               <div
                 role="alert"
@@ -471,6 +533,7 @@ const Register = () => {
             )}
 
             {/* SUCCESS MESSAGE */}
+
             {successMsg && (
               <div
                 role="status"
@@ -481,6 +544,7 @@ const Register = () => {
             )}
 
             {/* GOOGLE REGISTRATION FORM */}
+
             {socialRegistration && (
               <form
                 onSubmit={handleCompleteGoogleRegistration}
@@ -533,7 +597,7 @@ const Register = () => {
 
                   <div>
                     <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#49645b]">
-                      Last name
+                      Last name (optional)
                     </label>
 
                     <div className="relative">
@@ -547,8 +611,7 @@ const Register = () => {
                         name="lastName"
                         value={socialForm.lastName}
                         onChange={handleSocialChange}
-                        placeholder="Last name"
-                        required
+                        placeholder="Last name (optional)"
                         maxLength={100}
                         className="h-[52px] w-full rounded-2xl border border-[#e5eae5] bg-[#f9faf7] pl-11 pr-3 text-sm outline-none transition focus:border-[#d99a6b] focus:bg-white focus:ring-4 focus:ring-[#d77c43]/10"
                       />
@@ -617,6 +680,7 @@ const Register = () => {
             {!socialRegistration && (
               <>
                 {/* STEP 1: EMAIL */}
+
                 {step === 1 && (
                   <form
                     onSubmit={handleSendOtp}
@@ -695,6 +759,7 @@ const Register = () => {
                 )}
 
                 {/* STEP 2: VERIFY OTP */}
+
                 {step === 2 && (
                   <form
                     onSubmit={handleVerifyOtp}
@@ -778,6 +843,7 @@ const Register = () => {
                 )}
 
                 {/* STEP 3: PASSWORD */}
+
                 {step === 3 && (
                   <form
                     onSubmit={handleComplete}
@@ -849,6 +915,7 @@ const Register = () => {
                 )}
 
                 {/* SOCIAL REGISTRATION */}
+
                 {step === 1 && (
                   <>
                     <div className="my-6 flex items-center gap-3">
@@ -888,7 +955,9 @@ const Register = () => {
 
                       <button
                         type="button"
-                        className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[#e5eae5] bg-white px-4 text-sm font-semibold text-[#52685e] transition hover:border-[#cbd6ce] hover:bg-[#fafbf8]"
+                        disabled
+                        title="Facebook registration is not enabled yet."
+                        className="flex min-h-[48px] cursor-not-allowed items-center justify-center gap-2 rounded-2xl border border-[#e5eae5] bg-white px-4 text-sm font-semibold text-[#9aa69e] opacity-70"
                       >
                         <svg
                           className="h-5 w-5"
@@ -908,6 +977,8 @@ const Register = () => {
               </>
             )}
 
+            {/* FOOTER */}
+
             <p className="mt-8 text-center text-xs text-[#89968f]">
               Already have an account?{" "}
               <Link
@@ -921,10 +992,9 @@ const Register = () => {
             <p className="mt-5 text-center text-[10px] leading-5 text-[#aab3ad]">
               Your information stays protected with RaahiTrip.
             </p>
+
           </div>
         </section>
-
-
       </div>
     </main>
   );

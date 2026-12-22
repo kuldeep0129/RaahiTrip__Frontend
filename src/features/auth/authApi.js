@@ -1,6 +1,9 @@
 
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-
+export const AccountType = {
+  Customer: 1,
+  PropertyOwner: 2,
+};
 const baseQuery = fetchBaseQuery({
   baseUrl:
     import.meta.env.VITE_API_BASE_URL ||
@@ -55,24 +58,22 @@ export const authApi = createApi({
       invalidatesTags: ["User"],
     }),
 
-    // GOOGLE REGISTRATION
-    startExternalRegistration: builder.mutation({
-      query: (data) => ({
-        url: "/Auth/register/start-external",
-        method: "POST",
-        body: data,
-      }),
-    }),
+ startExternalRegistration: builder.mutation({
+  query: (data) => ({
+    url: "/Auth/register/start-external",
+    method: "POST",
+    body: data,
+  }),
+}),
 
-    // GOOGLE SIGN IN
-    loginExternal: builder.mutation({
-      query: (data) => ({
-        url: "/Auth/login/external",
-        method: "POST",
-        body: data,
-      }),
-      invalidatesTags: ["User"],
-    }),
+loginExternal: builder.mutation({
+  query: (data) => ({
+    url: "/Auth/login/external",
+    method: "POST",
+    body: data,
+  }),
+  invalidatesTags: ["User"],
+}),
 
     // EMAIL + PASSWORD SIGN IN
     login: builder.mutation({

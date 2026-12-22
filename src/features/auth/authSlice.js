@@ -42,14 +42,14 @@ const authSlice = createSlice({
       );
     },
 
-    logout: (state) => {
-      state.user = null;
-      state.token = null;
-      state.isAuthenticated = false;
+logout: (state) => {
+  state.user = null;
+  state.token = null;
+  state.isAuthenticated = false;
 
-      localStorage.removeItem("user");
-      localStorage.removeItem("token");
-    },
+  localStorage.removeItem("user");
+  localStorage.removeItem("token");
+},
   },
 });
 
